@@ -15,6 +15,7 @@ export const projects: Project[] = [
       'Debugged eval logic and analyzed failure modes across frontier and open-source LLMs (Hugging Face)',
     ],
     links: { demo: 'https://arxiv.org/abs/2506.09450' },
+    research: true,
   },
   {
     slug: 'mentoria-hub',

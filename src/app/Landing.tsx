@@ -1,8 +1,15 @@
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../state/store';
+import { useDocumentMeta } from './useDocumentMeta';
 import styles from './Landing.module.css';
 
 export default function Landing() {
+  useDocumentMeta({
+    title: 'Zhangir Meirbek — Portfolio',
+    description:
+      'An interactive old-laptop portfolio for Zhangir Meirbek, electrical engineering student and developer. Power it on or open it up to explore.',
+  });
+
   const mode = useAppStore((s) => s.mode);
   const soundOn = useAppStore((s) => s.soundOn);
   const powerOn = useAppStore((s) => s.powerOn);

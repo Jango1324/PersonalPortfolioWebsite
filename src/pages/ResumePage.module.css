@@ -1,7 +1,33 @@
 .page {
-  max-width: 40rem;
+  /* Local overrides of the global phosphor-green tokens — this page stays
+     "strictly professional" per CLAUDE.md §3.5, and additionally adapts to
+     the visitor's OS/browser colour scheme since it's the recruiter-facing
+     route. */
+  --bg: #0b0f0c;
+  --surface: #141a16;
+  --text: #d6f5e0;
+  --muted: #9fc2ac;
+  --accent: #39ff88;
+  --border: #2a362e;
+
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  max-width: 48rem;
   margin: 0 auto;
-  padding: 3rem 1.5rem;
+  padding: 3rem 1.5rem 4rem;
+  line-height: 1.55;
+}
+
+@media (prefers-color-scheme: light) {
+  .page {
+    --bg: #ffffff;
+    --surface: #f4f6f4;
+    --text: #1a241d;
+    --muted: #51604f;
+    --accent: #0a8a44;
+    --border: #d9e2dc;
+  }
 }
 
 .backLink {
@@ -16,22 +42,182 @@
   color: var(--accent);
 }
 
+.header {
+  margin-bottom: 2.5rem;
+}
+
 .name {
-  margin: 0 0 0.25rem;
-  font-size: 2rem;
+  margin: 0 0 0.4rem;
+  font-size: 2.25rem;
 }
 
 .meta {
   color: var(--muted);
-  margin: 0 0 1.5rem;
+  margin: 0 0 1rem;
 }
 
-.bio {
-  line-height: 1.6;
+.contactList {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  margin: 0 0 1.25rem;
 }
 
-.note {
+.contactList a {
+  color: var(--accent);
+}
+
+.downloadButton {
+  display: inline-block;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 0.4rem;
+  padding: 0.55rem 1.1rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.downloadButton:hover,
+.downloadButton:focus-visible {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.section {
+  margin-bottom: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.section h2 {
+  font-size: 1.3rem;
+  margin: 0 0 1rem;
+}
+
+.entry + .entry {
+  margin-top: 1.5rem;
+}
+
+.entryHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.entryTitle {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.entrySubtitle {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.entryMeta {
   color: var(--muted);
   font-size: 0.9rem;
-  margin-top: 2rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.bullets {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.bullets li {
+  margin-bottom: 0.25rem;
+}
+
+.stackLine {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0.4rem 0 0;
+}
+
+.stackLine a {
+  color: var(--accent);
+}
+
+.skillGroups {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.skillGroup {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 0.75rem;
+}
+
+.skillGroup dt {
+  font-weight: 500;
+}
+
+.skillGroup dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.certList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.certList li {
+  margin-bottom: 0.4rem;
+}
+
+.footer {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 40rem) {
+  .skillGroup {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}
+
+@media print {
+  .backLink,
+  .downloadButton {
+    display: none;
+  }
+
+  .page {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --muted: #333333;
+    --accent: #000000;
+    --border: #cccccc;
+    max-width: none;
+    padding: 0;
+  }
+
+  .contactList a,
+  .stackLine a {
+    color: #000000;
+    text-decoration: underline;
+  }
+
+  .section {
+    break-inside: avoid;
+  }
+
+  .entry {
+    break-inside: avoid;
+  }
 }

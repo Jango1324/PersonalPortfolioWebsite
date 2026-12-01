@@ -33,6 +33,8 @@ export interface Project {
   /** Only set for hardware projects — the 3D part they live on and its idle animation note. */
   componentMesh?: PartId;
   idleDetail?: string;
+  /** Surfaced in the résumé's Research section instead of Software/Hardware. */
+  research?: boolean;
 }
 
 export interface Experience {

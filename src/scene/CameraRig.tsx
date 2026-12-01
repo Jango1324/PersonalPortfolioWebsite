@@ -7,8 +7,8 @@ import { CAMERA_BASE_POSITION, CAMERA_LOOK_TARGET } from './sceneConstants';
 import { isDebugMode } from './debugFlag';
 
 const LOOK_TARGET = new Vector3(...CAMERA_LOOK_TARGET);
-const PARALLAX_X = 0.28;
-const PARALLAX_Y = 0.15;
+const PARALLAX_X = 0.028;
+const PARALLAX_Y = 0.015;
 const EASE = 0.06;
 /** How long the camera must sit still after a drag before we log it — debounces OrbitControls' damping tail. */
 const LOG_DEBOUNCE_MS = 350;
@@ -53,8 +53,8 @@ export default function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       target={CAMERA_LOOK_TARGET}
-      minDistance={2}
-      maxDistance={20}
+      minDistance={0.15}
+      maxDistance={3}
       maxPolarAngle={Math.PI / 2 - 0.02}
       onChange={scheduleLog}
     />

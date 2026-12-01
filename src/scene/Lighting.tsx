@@ -8,6 +8,13 @@ import { LAMP_HEAD_POSITION, LAMP_TARGET_POSITION, LAMP_WARM_COLOR } from './lam
  *   wide soft cone so props read without harsh shadows.
  * - rim: cool blue light from back-right standing in for window light.
  * - fill: very low ambient/hemisphere so nothing falls to pure black.
+ *
+ * Intensities here are much lower than a first guess would suggest: at
+ * true 1-unit-=-1-metre scale, every point/spot light sits only tens of
+ * centimetres from what it's lighting, so inverse-square falloff makes
+ * them read far brighter than the same numbers would at a diorama scale.
+ * Ambient/hemisphere intensities aren't distance-dependent and don't need
+ * the same correction.
  */
 export default function Lighting() {
   const spotRef = useRef<SpotLightImpl>(null);
@@ -24,9 +31,9 @@ export default function Lighting() {
       <spotLight
         ref={spotRef}
         position={LAMP_HEAD_POSITION}
-        angle={0.82}
-        penumbra={0.8}
-        intensity={1.9}
+        angle={0.88}
+        penumbra={0.75}
+        intensity={0.55}
         decay={1}
         color={LAMP_WARM_COLOR}
         castShadow
@@ -37,14 +44,14 @@ export default function Lighting() {
       <object3D ref={targetRef} position={LAMP_TARGET_POSITION} />
 
       {/* Cool rim light from the back-right, standing in for an off-screen window */}
-      <pointLight position={[3, 2.1, -1.8]} intensity={2.4} distance={10} decay={1.6} color="#5f8fd9" />
+      <pointLight position={[0.9, 0.55, -0.5]} intensity={0.22} distance={1.6} decay={1.6} color="#5f8fd9" />
 
-      <hemisphereLight args={['#4a6478', '#1c2820', 1.0]} />
-      <ambientLight intensity={0.35} />
+      <hemisphereLight args={['#4a6478', '#1c2820', 1.3]} />
+      <ambientLight intensity={0.5} />
       {/* Faint neutral fill from the camera side so no surface reads pure black */}
-      <pointLight position={[2, 1.4, 4]} intensity={2.2} distance={14} decay={1.6} color="#cfe0d8" />
+      <pointLight position={[0.5, 0.4, 0.85]} intensity={0.3} distance={1.8} decay={1.6} color="#cfe0d8" />
       {/* Dedicated wash so the back wall / pegboard read instead of falling to black */}
-      <pointLight position={[-0.5, 2.3, 1.2]} intensity={1.8} distance={11} decay={1.6} color="#8fa89a" />
+      <pointLight position={[-0.15, 0.7, -0.1]} intensity={0.28} distance={1.4} decay={1.6} color="#8fa89a" />
     </>
   );
 }

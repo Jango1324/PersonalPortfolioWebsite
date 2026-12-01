@@ -28,7 +28,7 @@ export default function HoverProp({ label, position, children }: HoverPropProps)
     <group position={position} onPointerOver={onOver} onPointerOut={onOut}>
       {children}
       {hovered && (
-        <Html position={[0, 0.25, 0]} center>
+        <Html position={[0, 0.07, 0]} center>
           <div className={styles.tooltip}>{label}</div>
         </Html>
       )}

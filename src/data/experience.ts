@@ -5,8 +5,7 @@ export const experience: Experience[] = [
     company: 'ImmunoLab',
     role: 'Full Stack Developer',
     location: 'Remote, Victoria BC',
-    // TODO: confirm exact dates with Zhangir — résumés disagree (CLAUDE.md §7).
-    dates: 'TODO: confirm dates — résumés disagree',
+    dates: 'Dec 2025 – Present',
     bullets: [
       'Production medical web platform (allergoexpressmed.com): Next.js, PostgreSQL (NeonDB), Prisma',
       'Responsive React/TypeScript UI wired to backend APIs and DB',

@@ -1,0 +1,56 @@
+import { Link } from 'react-router-dom';
+import { useAppStore } from '../state/store';
+import styles from './Landing.module.css';
+
+export default function Landing() {
+  const mode = useAppStore((s) => s.mode);
+  const soundOn = useAppStore((s) => s.soundOn);
+  const powerOn = useAppStore((s) => s.powerOn);
+  const openUp = useAppStore((s) => s.openUp);
+  const reset = useAppStore((s) => s.reset);
+  const toggleSound = useAppStore((s) => s.toggleSound);
+
+  const isIdle = mode === 'idle';
+
+  return (
+    <main className={styles.page}>
+      <Link to="/resume" className={styles.skipLink}>
+        Skip &rarr; plain résumé
+      </Link>
+
+      <button
+        type="button"
+        className={styles.soundToggle}
+        onClick={toggleSound}
+        aria-pressed={soundOn}
+      >
+        Sound: {soundOn ? 'On' : 'Off'}
+      </button>
+
+      <h1 className={styles.title}>An old laptop, somehow still running.</h1>
+      <p className={styles.subtitle}>
+        Zhangir Meirbek — developer and electrical engineer. Power it on to explore the software
+        side, or open it up to see what&rsquo;s inside.
+      </p>
+
+      <div className={styles.actions}>
+        <button type="button" className={styles.button} onClick={powerOn} disabled={!isIdle}>
+          Power on
+        </button>
+        <button type="button" className={styles.button} onClick={openUp} disabled={!isIdle}>
+          Open it up
+        </button>
+      </div>
+
+      <p className={styles.modeReadout}>
+        mode: <strong>{mode}</strong>
+      </p>
+
+      {!isIdle && (
+        <button type="button" className={styles.resetLink} onClick={reset}>
+          reset
+        </button>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,6 @@
+dist
+node_modules
+
+# user-authored project docs — not ours to reformat
+CLAUDE.md
+PROMPTS.md

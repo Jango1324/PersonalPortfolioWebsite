@@ -1,0 +1,108 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.skipLink {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.skipLink:hover,
+.skipLink:focus-visible {
+  color: var(--accent);
+}
+
+.soundToggle {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 0.3rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.soundToggle:hover,
+.soundToggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.title {
+  font-family: var(--font-terminal);
+  font-size: 2.5rem;
+  color: var(--accent);
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--muted);
+  margin: 0;
+  max-width: 32rem;
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 0.4rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.button:hover,
+.button:focus-visible {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.modeReadout {
+  font-family: var(--font-terminal);
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+.modeReadout strong {
+  color: var(--accent);
+}
+
+.resetLink {
+  background: none;
+  border: none;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.resetLink:hover,
+.resetLink:focus-visible {
+  color: var(--accent);
+}

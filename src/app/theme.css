@@ -1,0 +1,40 @@
+:root {
+  --bg: #0b0f0c;
+  --surface: #141a16;
+  --text: #d6f5e0;
+  --muted: #7fa38c;
+  --accent: #39ff88;
+  --warn: #ffb000;
+  --danger: #ff5c5c;
+
+  --laptop-plastic: #d9cfb8;
+  --laptop-plastic-dark: #c7bb9e;
+
+  --font-terminal: 'VT323', monospace;
+  --font-ui: 'Space Grotesk', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--accent);
+}
+
+button {
+  font-family: inherit;
+}

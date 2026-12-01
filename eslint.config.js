@@ -23,4 +23,15 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    // react-three-fiber's useFrame/useThree pattern mutates three.js objects
+    // (camera, mesh refs, materials) directly every frame by design — the
+    // react-hooks "immutability" rule is aimed at React-Compiler-style code
+    // and doesn't know that's the idiomatic r3f approach, so it's a false
+    // positive here.
+    files: ['src/scene/**/*.{ts,tsx}'],
+    rules: {
+      'react-hooks/immutability': 'off',
+    },
+  },
 );

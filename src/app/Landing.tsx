@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../state/store';
 import { useDocumentMeta } from './useDocumentMeta';
+import { isDebugMode } from '../scene/debugFlag';
 import LoadingScreen from './LoadingScreen';
 import styles from './Landing.module.css';
 
@@ -23,6 +24,7 @@ export default function Landing() {
   const toggleSound = useAppStore((s) => s.toggleSound);
 
   const isIdle = mode === 'idle';
+  const debug = isDebugMode();
 
   return (
     <main className={styles.page}>
@@ -61,14 +63,18 @@ export default function Landing() {
           </button>
         </div>
 
-        <p className={styles.modeReadout}>
-          mode: <strong>{mode}</strong>
-        </p>
+        {debug && (
+          <>
+            <p className={styles.modeReadout}>
+              mode: <strong>{mode}</strong>
+            </p>
 
-        {!isIdle && (
-          <button type="button" className={styles.resetLink} onClick={reset}>
-            reset
-          </button>
+            {!isIdle && (
+              <button type="button" className={styles.resetLink} onClick={reset}>
+                reset
+              </button>
+            )}
+          </>
         )}
       </div>
     </main>

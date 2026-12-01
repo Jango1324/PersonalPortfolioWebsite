@@ -27,6 +27,7 @@ export function SolderingIron({ position }: { position: [number, number, number]
           toneMapped={false}
         />
       </mesh>
+      <pointLight position={[0.08, 0.165, 0]} intensity={0.3} distance={0.5} decay={2} color={theme.warn} />
     </HoverProp>
   );
 }
@@ -54,6 +55,17 @@ export function Breadboard({ position }: { position: [number, number, number] })
           <meshStandardMaterial color={color} roughness={0.5} />
         </mesh>
       ))}
+      {/* ESP32 power LED, glowing faintly on the board */}
+      <mesh position={[-0.12, 0.04, 0.08]}>
+        <sphereGeometry args={[0.009, 8, 8]} />
+        <meshStandardMaterial
+          color={theme.danger}
+          emissive={theme.danger}
+          emissiveIntensity={1.1}
+          toneMapped={false}
+        />
+      </mesh>
+      <pointLight position={[-0.12, 0.05, 0.08]} intensity={0.25} distance={0.6} decay={2} color={theme.danger} />
     </HoverProp>
   );
 }
@@ -137,11 +149,17 @@ export function LooseScrews({ position }: { position: [number, number, number] }
   );
 }
 
-/** Sticky note with the eternal TODO. */
-export function StickyNote({ position }: { position: [number, number, number] }) {
+/** Sticky note with the eternal TODO — lies flat on the desk, or stands upright when `wall`. */
+export function StickyNote({
+  position,
+  wall = false,
+}: {
+  position: [number, number, number];
+  wall?: boolean;
+}) {
   return (
     <HoverProp label="still not done" position={position}>
-      <group rotation-x={-Math.PI / 2} rotation-z={0.08}>
+      <group rotation-x={wall ? 0 : -Math.PI / 2} rotation-z={0.08}>
         <mesh castShadow receiveShadow>
           <planeGeometry args={[0.16, 0.16]} />
           <meshStandardMaterial color="#f5e268" roughness={0.9} />

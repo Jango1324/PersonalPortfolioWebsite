@@ -4,6 +4,8 @@ import CameraRig from './CameraRig';
 import { CAMERA_BASE_POSITION } from './sceneConstants';
 import Lighting from './Lighting';
 import Desk from './Desk';
+import DeskLamp from './DeskLamp';
+import Backdrop from './Backdrop';
 import Laptop from './laptop/Laptop';
 import BiosOverlay from './BiosOverlay';
 
@@ -22,10 +24,14 @@ export default function Scene() {
         gl={{ antialias: true }}
       >
         <color attach="background" args={[theme.bg]} />
-        <fog attach="fog" args={[theme.bg, 6, 14]} />
+        {/* Starts past the laptop/props (~9 units from the hero camera) so only the
+            back wall and desk edges fade — CLAUDE.md §3 revision. */}
+        <fog attach="fog" args={[theme.bg, 10, 16]} />
         <CameraRig />
         <Lighting />
         <Desk />
+        <DeskLamp />
+        <Backdrop />
         <Laptop />
       </Canvas>
       <BiosOverlay />

@@ -34,6 +34,11 @@ All scripts are plain Node/npm invocations and run the same on Windows, macOS, a
 
 ## Deploy
 
-Deployed on [Vercel](https://vercel.com) from `Jango1324/PersonalPortfolioWebsite`. Pushing to
-`main` triggers a production deploy; other branches get preview deploys. Build command
-`npm run build`, output directory `dist`.
+Live at **<https://zhangir-portfolio.vercel.app>**, deployed on [Vercel](https://vercel.com) from
+`Jango1324/PersonalPortfolioWebsite`. Pushing to `main` triggers a production deploy; other
+branches get preview deploys. Build command `npm run build`, output directory `dist`.
+
+The production origin is defined once, in `src/app/site.ts` (`SITE_URL`), and used to build
+canonical/`og:url` tags at runtime. `public/robots.txt` and `public/sitemap.xml` can't import that
+constant — they're static files Vite serves as-is — so if the domain ever changes, update it in
+all three places.

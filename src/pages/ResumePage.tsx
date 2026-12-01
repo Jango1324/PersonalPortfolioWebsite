@@ -67,6 +67,7 @@ export default function ResumePage() {
   useDocumentMeta({
     title: `${profile.name} — Résumé`,
     description: `${profile.bio} ${profile.openTo}.`,
+    path: '/resume',
   });
 
   return (

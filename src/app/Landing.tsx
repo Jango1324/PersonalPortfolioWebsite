@@ -8,6 +8,7 @@ export default function Landing() {
     title: 'Zhangir Meirbek — Portfolio',
     description:
       'An interactive old-laptop portfolio for Zhangir Meirbek, electrical engineering student and developer. Power it on or open it up to explore.',
+    path: '/',
   });
 
   const mode = useAppStore((s) => s.mode);

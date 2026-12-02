@@ -53,28 +53,32 @@ framing at 1440×900 and 390×844.
 ## Phase 3: "Power on" → boot → terminal
 
 ```
-Phase 2d already built the real facing rotation, the power-LED/HDD-LED/CRT-warm-up beats,
-the camera dolly into the CRT, and the terminal stub/cross-fade (src/scene/timelines/
-powerOn.ts, states 'facing' -> 'poweringOn' -> 'booting' -> 'terminal'). This phase fills
-in the actual content behind that stub, it doesn't rebuild the transform/camera work:
-replace the placeholder BootScreen with the real sequence (fake BIOS POST, "ZHANGIR-OS
-v1.0", memory check counting up, "login: guest") rendered onto the CRT material during
-'booting', any key skips it, then cross-fade into the full terminal from §5 (still a DOM
-overlay, not the stub). `exit` must still reverse the whole Phase 2d chain cleanly (CRT
-raster collapses back to a dot, dolly eases back out, PC un-faces, idle motion resumes) —
-don't regress that. Terminal starts with just `help`/`exit`/`neofetch`; Phase 4 builds
-the rest of the command set.
+Phase 2e-A already built the real facing rotation, the power-LED/HDD-LED/degauss/CRT-warm-up
+beats, the continuous camera move into the CRT, and the full in-screen rendering pipeline
+(canvas texture -> CRT shader -> curved screen mesh, hidden-textarea input, aria-live
+mirror, UV-raycast link clicks, plain-text-mode fallback — src/scene/timelines/powerOn.ts,
+src/terminal/CrtTerminalTexture.tsx, states 'facing' -> 'poweringOn' -> 'booting' ->
+'terminal'). This phase fills in the actual content drawn into that canvas, it doesn't
+rebuild the rendering/input pipeline: replace the placeholder boot text with the real
+sequence (fake BIOS POST, "ZHANGIR-OS v1.0", memory check counting up, "login: guest"),
+any key skips it, then hand off to the full terminal from §5. `exit` must still reverse
+the whole Phase 2e-A chain cleanly (screen collapses line -> dot -> off, camera pulls back
+continuously, PC un-faces, idle motion resumes) — don't regress that. Terminal starts with
+just `help`/`exit`/`neofetch`; Phase 4 builds the rest of the command set.
 ```
 
 ## Phase 4: The terminal itself
 
 ```
-Build the full terminal from §5: all commands, data-driven from src/data,
-history (↑/↓), Tab autocomplete, Ctrl+L, clickable suggestions, 6 themes via `theme`,
-CRT effects in CSS with prefers-reduced-motion respected, links that open in new tabs.
-`open <project>` should render a nicely formatted card (role, dates, stack chips,
-bullets, links). First screen after login = neofetch with a placeholder avatar.
-Write unit tests (vitest) for the command parser and autocomplete.
+Build the full terminal from §5 on top of Phase 2e-A's rendering pipeline: all commands,
+data-driven from src/data, history (↑/↓), Tab autocomplete, Ctrl+L, clickable suggestions
+(UV-raycast hit-tested on the CRT mesh; real DOM links in plain-text mode), 6 themes via
+`theme` (drawn into the same canvas texture, or swapped CSS variables in plain-text mode).
+`open <project>` should render a nicely formatted card (role, dates, stack chips, bullets,
+links) at a size legible on the CRT's canvas resolution. First screen after login =
+neofetch with a placeholder avatar. Command parsing/history/autocomplete logic must be
+shared between the in-CRT renderer and the plain-text DOM fallback, not duplicated. Write
+unit tests (vitest) for the command parser and autocomplete.
 ```
 
 ## Phase 5: 8-bit portrait
@@ -92,17 +96,20 @@ generate 3 variants (32px/12 colours, 48px/16, 64px/24) for me to pick from.
 ## Phase 6: "Open it up" teardown polish
 
 ```
-Phase 2d already built the real openUp timeline (src/scene/timelines/openUp.ts, states
+Phase 2e-A already built the real openUp timeline (src/scene/timelines/openUp.ts, states
 'facing' -> 'exploding' -> 'exploded' -> 'focus'): facing rotation, CRT/keyboard/mouse
-sliding away, the webcam joining the tower, the staggered SolidWorks-style explode with
-leader lines + labels, hover/click/drag-orbit/Esc, and "Reassemble" reversing the whole
-chain back to 'idle'. This phase is polish and content, not a rebuild:
-panels/ProjectPanel.tsx gets its real slide-in UI (media, stack, bullets, links,
-prev/next — Phase 2d's version is a content stub); add a "Power on instead" shortcut
-from the exploded view; wire the `hardware` terminal command to trigger the same
-openUp chain; tune the per-part explode offsets/leader-line readability now that real
-project media exists; double-check the drag-orbit's spring-back and the Tab/Enter/Esc
-keyboard path still all work with the real panel in place.
+sliding away, the webcam joining the tower, the radial CAD-style explode around the
+motherboard with no default labels, hover-only CAD callouts (component name, project
+title, leader line, dimming every other part), click/drag-orbit/Esc/touch-double-tap, and
+"Reassemble" reversing the whole chain back to 'idle'. This phase is polish and content,
+not a rebuild: panels/ProjectPanel.tsx gets its real slide-in UI (media, stack, bullets,
+links, prev/next — Phase 2e-A's version is a content stub); add a "Power on instead"
+shortcut from the exploded view; wire the `hardware` terminal command to trigger the same
+openUp chain; check docs/model-shortlist.md (Phase 2e-A scouting notes) and decide
+per-part whether to swap any procedural mesh for a CC0/CC-BY model now that real project
+media exists, recording the swap in src/data/credits.ts per CLAUDE.md §3 if so; tune the
+per-part explode spacing/callout readability; double-check the drag-orbit's spring-back
+and the Tab/Enter/Esc keyboard path still all work with the real panel in place.
 ```
 
 ## Phase 7: Fallback, performance, polish

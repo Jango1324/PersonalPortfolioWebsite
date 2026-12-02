@@ -10,6 +10,7 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s ease;
+  overflow-y: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -24,7 +25,7 @@
 }
 
 .scanlines {
-  position: absolute;
+  position: fixed;
   inset: 0;
   pointer-events: none;
   background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0px, rgba(0, 0, 0, 0.15) 1px, transparent 1px, transparent 3px);
@@ -60,10 +61,16 @@
   text-shadow: 0 0 6px rgba(57, 255, 136, 0.5);
 }
 
-.exitButton {
-  position: absolute;
-  bottom: 1.5rem;
+.topBar {
+  position: fixed;
+  top: 1rem;
   right: 1.5rem;
+  display: flex;
+  gap: 0.75rem;
+  z-index: 11;
+}
+
+.topBar button {
   background: none;
   border: 1px solid var(--accent);
   color: var(--accent);
@@ -73,8 +80,8 @@
   cursor: pointer;
 }
 
-.exitButton:hover,
-.exitButton:focus-visible {
+.topBar button:hover,
+.topBar button:focus-visible {
   background: var(--accent);
   color: #05100a;
 }

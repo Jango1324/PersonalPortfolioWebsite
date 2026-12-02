@@ -1,10 +1,13 @@
-import { useEffect, useMemo } from 'react';
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Instance, Instances, RoundedBox, Text } from '@react-three/drei';
+import type { Group } from 'three';
 import { theme } from '../../app/theme';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
-import { createDynamicCanvasTexture } from '../canvasTexture';
+import { useCrtScreenMaterial } from './crtShader';
+import { useCrtTerminalTexture } from '../../terminal/useCrtTerminalTexture';
 import { remap01 } from './explodeConstants';
-import { CRT_SLIDE_OFFSET } from '../sceneConstants';
+import { CRT_SLIDE_OFFSET, POWER_WARMUP_END } from '../sceneConstants';
 import {
   CRT_WIDTH,
   CRT_HEIGHT,
@@ -18,41 +21,23 @@ const SCREEN_HEIGHT = CRT_HEIGHT - CRT_BEZEL * 2;
 const BODY_HEIGHT = CRT_HEIGHT + 0.015;
 /** CRT/keyboard/mouse slide away + fade during this slice of the shared explode progress. */
 const SLIDE_WINDOW: [number, number] = [0, 0.3];
-
-/** A small canvas texture standing in for "a white dot expanding into a dim raster glow" — CLAUDE.md §3 "Power on path". */
-function useCrtScreenTexture(power: number) {
-  const state = useMemo(() => createDynamicCanvasTexture(128, 96), []);
-
-  useEffect(() => {
-    const { ctx, canvas, update } = state;
-    ctx.fillStyle = '#05100a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (power > 0.02) {
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const maxR = Math.hypot(cx, cy);
-      const r = Math.max(1.5, power * maxR);
-      const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      gradient.addColorStop(0, `rgba(214, 245, 224, ${0.3 + power * 0.5})`);
-      gradient.addColorStop(1, 'rgba(214, 245, 224, 0)');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    update();
-  }, [state, power]);
-
-  return state.texture;
-}
+/** Degauss "thunk" wobble window — right at the very start of the power-on warm-up. */
+const THUNK_WINDOW: [number, number] = [0.01, 0.1];
 
 /**
  * 15" beige CRT monitor — thick bezel, a stepped case tapering back to suggest
  * the tube, a swivel stand, brightness/contrast knobs, and a brand badge.
  * During "Open it up" it slides away and fades (`explode`); during "Power
- * on" its screen warms from dark to a dim raster glow (`power`) — CLAUDE.md §3.
+ * on" it degausses (a quick wobble) and its screen warms from dark to the
+ * full raster, then shows the live terminal, rendered through a CRT shader
+ * on the curved screen mesh with a reflective glass layer on top — CLAUDE.md
+ * §3 "Power on path".
  */
 export default function CRT({ explode, power }: { explode: number; power: number }) {
   const noise = useRoughnessNoiseTexture(4);
-  const screenTexture = useCrtScreenTexture(power);
+  const thunkRef = useRef<Group>(null);
+
+  const warmupT = remap01(power, 0, POWER_WARMUP_END);
 
   const slideT = remap01(explode, SLIDE_WINDOW[0], SLIDE_WINDOW[1]);
   const opacity = 1 - slideT;
@@ -62,94 +47,126 @@ export default function CRT({ explode, power }: { explode: number; power: number
     CRT_SLIDE_OFFSET[2] * slideT,
   ];
 
+  const terminalTexture = useCrtTerminalTexture(warmupT);
+  const screenMaterial = useCrtScreenMaterial(terminalTexture, warmupT, opacity);
+
+  useFrame(({ clock }) => {
+    if (!thunkRef.current) return;
+    const thunkT = remap01(power, THUNK_WINDOW[0], THUNK_WINDOW[1]);
+    if (thunkT > 0 && thunkT < 1) {
+      const wobble = Math.sin(clock.getElapsedTime() * 70) * (1 - thunkT) * 0.006;
+      thunkRef.current.position.x = wobble;
+      thunkRef.current.rotation.z = wobble * 0.4;
+    } else {
+      thunkRef.current.position.x = 0;
+      thunkRef.current.rotation.z = 0;
+    }
+  });
+
   return (
     <group name="crt-monitor" position={offset} visible={opacity > 0.01}>
-      {/* Swivel stand — short enough its own cast shadow is lost under the bezel above it
-          (CLAUDE.md §3 perf budget) */}
-      <mesh position={[0, CRT_STAND_HEIGHT / 2, 0]} receiveShadow>
-        <cylinderGeometry args={[0.1, 0.12, CRT_STAND_HEIGHT, 20]} />
-        <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.6} roughnessMap={noise} transparent opacity={opacity} />
-      </mesh>
-
-      <group position={[0, CRT_STAND_HEIGHT, 0]}>
-        {/* Front bezel */}
-        <RoundedBox
-          args={[CRT_WIDTH, BODY_HEIGHT, CRT_DEPTH * 0.4]}
-          radius={0.012}
-          smoothness={4}
-          position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3]}
-          castShadow
-          receiveShadow
-        >
-          <meshStandardMaterial color={theme.pcPlastic} roughness={0.55} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
-        </RoundedBox>
-
-        {/* Tapered body, narrower, extending back to suggest the tube */}
-        <RoundedBox
-          args={[CRT_WIDTH * 0.72, BODY_HEIGHT * 0.82, CRT_DEPTH * 0.72]}
-          radius={0.03}
-          smoothness={4}
-          position={[0, BODY_HEIGHT / 2, -CRT_DEPTH * 0.1]}
-          castShadow
-          receiveShadow
-        >
-          <meshStandardMaterial color={theme.pcPlastic} roughness={0.55} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
-        </RoundedBox>
-
-        {/* Screen — dark curved-ish glass inset in the bezel; warms up with `power` */}
-        <mesh position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.001]}>
-          <boxGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT, 0.006]} />
-          <meshPhysicalMaterial
-            color="#05100a"
-            roughness={0.2}
-            clearcoat={0.7}
-            clearcoatRoughness={0.12}
-            emissive="#ffffff"
-            emissiveMap={screenTexture}
-            emissiveIntensity={1.1}
-            transparent
-            opacity={opacity}
-          />
+      <group ref={thunkRef}>
+        {/* Swivel stand — short enough its own cast shadow is lost under the bezel above it
+            (CLAUDE.md §3 perf budget) */}
+        <mesh position={[0, CRT_STAND_HEIGHT / 2, 0]} receiveShadow>
+          <cylinderGeometry args={[0.1, 0.12, CRT_STAND_HEIGHT, 20]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.6} roughnessMap={noise} transparent opacity={opacity} />
         </mesh>
 
-        {/* Brightness / contrast knobs, bottom-right of the bezel */}
-        <Instances limit={2}>
-          <cylinderGeometry args={[0.007, 0.007, 0.006, 14]} />
-          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={opacity} />
-          <Instance
-            position={[CRT_WIDTH / 2 - 0.05, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
-            rotation={[Math.PI / 2, 0, 0]}
-          />
-          <Instance
-            position={[CRT_WIDTH / 2 - 0.08, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
-            rotation={[Math.PI / 2, 0, 0]}
-          />
-        </Instances>
+        <group position={[0, CRT_STAND_HEIGHT, 0]}>
+          {/* Front bezel */}
+          <RoundedBox
+            args={[CRT_WIDTH, BODY_HEIGHT, CRT_DEPTH * 0.4]}
+            radius={0.012}
+            smoothness={4}
+            position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial color={theme.pcPlastic} roughness={0.55} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
+          </RoundedBox>
 
-        {/* Power LED — brightens as the CRT powers on */}
-        <mesh position={[0, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}>
-          <sphereGeometry args={[0.0025, 8, 8]} />
-          <meshStandardMaterial
-            color={theme.accent}
-            emissive={theme.accent}
-            emissiveIntensity={0.3 + power * 0.7}
-            toneMapped={false}
-            transparent
-            opacity={opacity}
-          />
-        </mesh>
+          {/* Tapered body, narrower, extending back to suggest the tube */}
+          <RoundedBox
+            args={[CRT_WIDTH * 0.72, BODY_HEIGHT * 0.82, CRT_DEPTH * 0.72]}
+            radius={0.03}
+            smoothness={4}
+            position={[0, BODY_HEIGHT / 2, -CRT_DEPTH * 0.1]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial color={theme.pcPlastic} roughness={0.55} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
+          </RoundedBox>
 
-        {/* Brand badge */}
-        <Text
-          position={[0, BODY_HEIGHT - 0.025, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
-          fontSize={0.012}
-          color={theme.muted}
-          anchorX="center"
-          anchorY="middle"
-          fillOpacity={opacity}
-        >
-          zOS
-        </Text>
+          {/* Screen — the terminal's canvas texture through the CRT shader (barrel curvature,
+              scanlines, RGB mask, rolling band, vignette, flicker). `uv` on the click event is
+              provided automatically by R3F's raycaster for UV-mapped meshes — clickable terminal
+              links (Phase 4) hit-test against it the same way; for now a click just focuses the
+              hidden input so typing works immediately after clicking into the 3D view. */}
+          <mesh
+            position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.001]}
+            material={screenMaterial}
+            onClick={() => document.getElementById('terminal-hidden-input')?.focus()}
+          >
+            <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT, 32, 32]} />
+          </mesh>
+
+          {/* Glass layer on top — faint environment reflection of the key light, never fully opaque.
+              Clearcoat only (no `transmission`): transmission reads the scene background behind
+              it, which over this near-black void turned the glass a milky white rather than a
+              subtle reflection. */}
+          <mesh position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.0025]}>
+            <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT]} />
+            <meshPhysicalMaterial
+              color="#000000"
+              transparent
+              opacity={opacity * 0.35}
+              roughness={0.05}
+              clearcoat={1}
+              clearcoatRoughness={0.08}
+              metalness={0}
+            />
+          </mesh>
+
+          {/* Brightness / contrast knobs, bottom-right of the bezel */}
+          <Instances limit={2}>
+            <cylinderGeometry args={[0.007, 0.007, 0.006, 14]} />
+            <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={opacity} />
+            <Instance
+              position={[CRT_WIDTH / 2 - 0.05, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
+              rotation={[Math.PI / 2, 0, 0]}
+            />
+            <Instance
+              position={[CRT_WIDTH / 2 - 0.08, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
+              rotation={[Math.PI / 2, 0, 0]}
+            />
+          </Instances>
+
+          {/* Power LED — brightens as the CRT powers on */}
+          <mesh position={[0, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}>
+            <sphereGeometry args={[0.0025, 8, 8]} />
+            <meshStandardMaterial
+              color={theme.accent}
+              emissive={theme.accent}
+              emissiveIntensity={0.3 + power * 0.7}
+              toneMapped={false}
+              transparent
+              opacity={opacity}
+            />
+          </mesh>
+
+          {/* Brand badge */}
+          <Text
+            position={[0, BODY_HEIGHT - 0.025, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
+            fontSize={0.012}
+            color={theme.muted}
+            anchorX="center"
+            anchorY="middle"
+            fillOpacity={opacity}
+          >
+            zOS
+          </Text>
+        </group>
       </group>
     </group>
   );

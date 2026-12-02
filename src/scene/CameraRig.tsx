@@ -14,7 +14,9 @@ import {
   EXPLODE_ORBIT_MAX_YAW,
   EXPLODE_ORBIT_MAX_PITCH,
   FOCUS_CAMERA_OFFSETS,
+  POWER_WARMUP_END,
 } from './sceneConstants';
+import { remap01 } from './pc/explodeConstants';
 import { isDebugMode } from './debugFlag';
 
 /** How long the camera must sit still after a drag before we log it — debounces OrbitControls' damping tail. */
@@ -124,8 +126,12 @@ export default function CameraRig({ power, explode, focusT, focusedPart, orbitEn
     let target = IDLE_TARGET.clone();
 
     if (power > 0) {
-      pos = IDLE_POS.clone().lerp(CRT_POS, power);
-      target = IDLE_TARGET.clone().lerp(CRT_TARGET, power);
+      // The LED/CRT warm-up plays first (power 0 -> POWER_WARMUP_END) with the camera still at
+      // idle; only once that's done does the continuous dolly into the screen begin — CLAUDE.md
+      // §3 "Power on path".
+      const dollyT = remap01(power, POWER_WARMUP_END, 1);
+      pos = IDLE_POS.clone().lerp(CRT_POS, dollyT);
+      target = IDLE_TARGET.clone().lerp(CRT_TARGET, dollyT);
     } else if (explode > 0) {
       const orbitedExplodePos = orbit(EXPLODE_POS, EXPLODE_TARGET, orbitRef.current.yaw, orbitRef.current.pitch);
       pos = IDLE_POS.clone().lerp(orbitedExplodePos, explode);

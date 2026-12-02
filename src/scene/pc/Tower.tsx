@@ -16,8 +16,9 @@ import FloppyDrive from '../parts/FloppyDrive';
 import Gpu from '../parts/Gpu';
 import RibbonCables from '../parts/RibbonCables';
 import Hotspot from './Hotspot';
-import Leader from './Leader';
-import { PART_EXPLODE, LABEL_WINDOW, remap01 } from './explodeConstants';
+import DimGroup from './DimGroup';
+import { useAppStore } from '../../state/store';
+import { PART_EXPLODE, remap01 } from './explodeConstants';
 import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS } from './constants';
 
 const VENT_ROWS = 6;
@@ -75,6 +76,8 @@ export default function Tower({ explode, interactive }: TowerProps) {
   const powerLedRef = useRef<Mesh>(null);
   const noise = useRoughnessNoiseTexture();
   const stickerTexture = useAnimatedCanvasTexture(160, 48, drawStickers, { animate: false });
+  const hoveredPart = useAppStore((s) => s.hoveredPart);
+  const nonProjectDimmed = interactive && hoveredPart !== null;
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -101,124 +104,142 @@ export default function Tower({ explode, interactive }: TowerProps) {
   const floppyPos = offsetPosition([0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1], explode, 'floppyDrive');
   const ribbonPos = offsetPosition([-0.02, TOWER_HEIGHT * 0.6, 0.02], explode, 'ribbonCables');
 
-  const labelT = remap01(explode, LABEL_WINDOW[0], LABEL_WINDOW[1]);
-  // The case shell is the one thing that would otherwise occlude every exploded internal
-  // (the motherboard especially, which doesn't move at all) — fade it toward ghostly as the
-  // explode progresses, like a CAD exploded view hiding the housing to show the assembly.
-  const shellOpacity = 1 - explode * 0.82;
+  // The closed case (shell + front bezel) is the one thing that would otherwise occlude every
+  // exploded internal (the motherboard especially, which doesn't move at all) — CAD exploded
+  // views hide the housing entirely rather than leaving it semi-transparent (which, for this
+  // RoundedBox's rounded-corner geometry, still read as solid rather than see-through — likely
+  // overlapping edge geometry compounding even a low opacity back toward looking opaque). So
+  // instead the whole closed-case group fades out and then fully unmounts, rather than just
+  // changing material opacity on a shape that doesn't resolve transparency cleanly.
+  const shellOpacity = Math.max(0, 1 - explode / 0.3);
+  const shellVisible = explode < 0.32;
 
   return (
     <group name="tower">
-      <RoundedBox
-        args={[TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH]}
-        radius={TOWER_CORNER_RADIUS}
-        smoothness={4}
-        position={[0, TOWER_HEIGHT / 2, 0]}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial
-          color={theme.pcPlastic}
-          roughness={0.6}
-          roughnessMap={noise}
-          metalness={0.05}
-          transparent
-          opacity={shellOpacity}
-          depthWrite={shellOpacity > 0.5}
-        />
-      </RoundedBox>
+      {shellVisible && (
+        <>
+          <RoundedBox
+            args={[TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH]}
+            radius={TOWER_CORNER_RADIUS}
+            smoothness={4}
+            position={[0, TOWER_HEIGHT / 2, 0]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial
+              color={theme.pcPlastic}
+              roughness={0.6}
+              roughnessMap={noise}
+              metalness={0.05}
+              transparent
+              opacity={shellOpacity}
+            />
+          </RoundedBox>
 
-      {/* Front bezel, a hair proud of the case front */}
-      <group position={[0, 0, TOWER_DEPTH / 2 + 0.0005]}>
-        {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) — thin flush overlays, too
-            shallow for a cast shadow to read at this scale (CLAUDE.md §3 perf budget) */}
-        <mesh position={[0, TOWER_HEIGHT - 0.09, 0]}>
-          <boxGeometry args={[TOWER_WIDTH - 0.03, 0.045, 0.002]} />
-          <meshStandardMaterial color="#141414" roughness={0.5} />
-        </mesh>
-        <mesh position={[0, TOWER_HEIGHT - 0.09, 0.0015]}>
-          <boxGeometry args={[TOWER_WIDTH - 0.045, 0.004, 0.0015]} />
-          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
-        </mesh>
-        <mesh position={[0, TOWER_HEIGHT - 0.145, 0]}>
-          <boxGeometry args={[TOWER_WIDTH - 0.03, 0.03, 0.002]} />
-          <meshStandardMaterial color="#141414" roughness={0.5} />
-        </mesh>
+          {/* Front bezel, a hair proud of the case front */}
+          <group position={[0, 0, TOWER_DEPTH / 2 + 0.0005]}>
+            {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) — thin flush overlays, too
+                shallow for a cast shadow to read at this scale (CLAUDE.md §3 perf budget) */}
+            <mesh position={[0, TOWER_HEIGHT - 0.09, 0]}>
+              <boxGeometry args={[TOWER_WIDTH - 0.03, 0.045, 0.002]} />
+              <meshStandardMaterial color="#141414" roughness={0.5} transparent opacity={shellOpacity} />
+            </mesh>
+            <mesh position={[0, TOWER_HEIGHT - 0.09, 0.0015]}>
+              <boxGeometry args={[TOWER_WIDTH - 0.045, 0.004, 0.0015]} />
+              <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={shellOpacity} />
+            </mesh>
+            <mesh position={[0, TOWER_HEIGHT - 0.145, 0]}>
+              <boxGeometry args={[TOWER_WIDTH - 0.03, 0.03, 0.002]} />
+              <meshStandardMaterial color="#141414" roughness={0.5} transparent opacity={shellOpacity} />
+            </mesh>
 
-        {/* Vent grille, lower front */}
-        <Instances limit={vents.length}>
-          <circleGeometry args={[0.003, 8]} />
-          <meshStandardMaterial color="#0a0a0a" roughness={0.4} />
-          {vents.map(([x, y], i) => (
-            <Instance key={i} position={[x, y, 0]} />
-          ))}
-        </Instances>
+            {/* Vent grille, lower front */}
+            <Instances limit={vents.length}>
+              <circleGeometry args={[0.003, 8]} />
+              <meshStandardMaterial color="#0a0a0a" roughness={0.4} transparent opacity={shellOpacity} />
+              {vents.map(([x, y], i) => (
+                <Instance key={i} position={[x, y, 0]} />
+              ))}
+            </Instances>
 
-        {/* Power + reset buttons — small enough a cast shadow is invisible at this scale,
-            so both skip the extra shadow-map draw call (CLAUDE.md §3 perf budget) */}
-        <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
-          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
-        </mesh>
-        <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.005, 0.005, 0.005, 16]} />
-          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
-        </mesh>
-        {/* HDD activity LED */}
-        <mesh ref={hddLedRef} position={[0.015, 0.07, 0]}>
-          <boxGeometry args={[0.006, 0.0025, 0.002]} />
-          <meshStandardMaterial color={theme.danger} emissive={theme.danger} emissiveIntensity={0.4} toneMapped={false} />
-        </mesh>
-        {/* Power LED — pulses gently while idle */}
-        <mesh ref={powerLedRef} position={[0.03, 0.07, 0]}>
-          <boxGeometry args={[0.006, 0.0025, 0.002]} />
-          <meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.7} toneMapped={false} />
-        </mesh>
-      </group>
+            {/* Power + reset buttons — small enough a cast shadow is invisible at this scale,
+                so both skip the extra shadow-map draw call (CLAUDE.md §3 perf budget) */}
+            <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
+              <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={shellOpacity} />
+            </mesh>
+            <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.005, 0.005, 0.005, 16]} />
+              <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={shellOpacity} />
+            </mesh>
+            {/* HDD activity LED */}
+            <mesh ref={hddLedRef} position={[0.015, 0.07, 0]}>
+              <boxGeometry args={[0.006, 0.0025, 0.002]} />
+              <meshStandardMaterial
+                color={theme.danger}
+                emissive={theme.danger}
+                emissiveIntensity={0.4}
+                toneMapped={false}
+                transparent
+                opacity={shellOpacity}
+              />
+            </mesh>
+            {/* Power LED — pulses gently while idle */}
+            <mesh ref={powerLedRef} position={[0.03, 0.07, 0]}>
+              <boxGeometry args={[0.006, 0.0025, 0.002]} />
+              <meshStandardMaterial
+                color={theme.accent}
+                emissive={theme.accent}
+                emissiveIntensity={0.7}
+                toneMapped={false}
+                transparent
+                opacity={shellOpacity}
+              />
+            </mesh>
+          </group>
 
-      {/* Stickers, below the drive bays: "UBC EE", a lightning bolt, "ESP32 inside" —
-          baked into one canvas texture instead of a plane + 3 separate Text draws. */}
-      <mesh position={[0, 0.2, TOWER_DEPTH / 2 + 0.0006]}>
-        <planeGeometry args={[0.09, 0.028]} />
-        <meshStandardMaterial map={stickerTexture} roughness={0.8} />
-      </mesh>
+          {/* Stickers, below the drive bays: "UBC EE", a lightning bolt, "ESP32 inside" —
+              baked into one canvas texture instead of a plane + 3 separate Text draws. */}
+          <mesh position={[0, 0.2, TOWER_DEPTH / 2 + 0.0006]}>
+            <planeGeometry args={[0.09, 0.028]} />
+            <meshStandardMaterial map={stickerTexture} roughness={0.8} transparent opacity={shellOpacity} />
+          </mesh>
+        </>
+      )}
 
-      {/* Internals — only actually rendered once the explode has started */}
+      {/* Internals — only actually rendered once the explode has started. No labels by default
+          (CLAUDE.md §3 "Open it up path") — Hotspot only shows its CAD callout on hover. */}
       {explode > 0.01 && (
         <>
-          <Hotspot id="motherboard" position={motherboardPos} enabled={interactive}>
+          <Hotspot id="motherboard" position={motherboardPos} componentName="MOTHERBOARD" projectTitle="UAE National Robotics Team" enabled={interactive}>
             <Motherboard position={[0, 0, 0]} />
           </Hotspot>
-          <Leader from={motherboardPos} labelOffset={[0, 0.1, 0.05]} label="Motherboard · UAE Robotics" progress={labelT} />
 
-          <Hotspot id="ram" position={ramPos} enabled={interactive}>
+          <Hotspot id="ram" position={ramPos} componentName="RAM" projectTitle="Skills" enabled={interactive}>
             <Ram position={[0, 0, 0]} />
           </Hotspot>
-          <Leader from={ramPos} labelOffset={[-0.08, 0.06, 0]} label="RAM · Skills" progress={labelT} />
 
-          <Hotspot id="heatsinkFan" position={heatsinkPos} enabled={interactive}>
+          <Hotspot id="heatsinkFan" position={heatsinkPos} componentName="CPU FAN" projectTitle="Bell 407 Helicopter Engine" enabled={interactive}>
             <HeatsinkFan position={[0, 0, 0]} />
           </Hotspot>
-          <Leader from={heatsinkPos} labelOffset={[0, 0.08, 0.08]} label="CPU fan · Bell 407 engine" progress={labelT} />
 
-          <Hotspot id="soundCard" position={soundCardPos} enabled={interactive}>
+          <Hotspot id="soundCard" position={soundCardPos} componentName="SOUND CARD" projectTitle="JPod" enabled={interactive}>
             <SoundCard position={[0, 0, 0]} />
           </Hotspot>
-          <Leader from={soundCardPos} labelOffset={[-0.06, -0.06, -0.08]} label="Sound card · JPod" progress={labelT} />
 
-          <Hotspot id="psu" position={psuPos} enabled={interactive}>
+          <Hotspot id="psu" position={psuPos} componentName="PSU" projectTitle="About / Education" enabled={interactive}>
             <Psu position={[0, 0, 0]} />
           </Hotspot>
-          <Leader from={psuPos} labelOffset={[0.08, 0.08, 0]} label="PSU · About / Education" progress={labelT} />
 
-          {/* Non-project set dressing — explodes too, dimmer, not clickable */}
-          <group>
+          {/* Non-project set dressing — explodes too, dimmer, not clickable; only dims when
+              something else is hovered, never hoverable itself (CLAUDE.md §3 "Open it up path"). */}
+          <DimGroup opacity={nonProjectDimmed ? 0.4 : 1}>
             <Gpu position={gpuPos} />
             <Hdd position={hddPos} />
             <CdromDrive position={cdromPos} />
             <FloppyDrive position={floppyPos} />
             <RibbonCables position={ribbonPos} />
-          </group>
+          </DimGroup>
         </>
       )}
     </group>

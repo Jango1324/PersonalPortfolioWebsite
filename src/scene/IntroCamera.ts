@@ -56,10 +56,8 @@ export interface PcEntrance {
   pcGroupRef: React.RefObject<Group | null>;
   /** 0 → off, flickers then holds at 1 — drives the key spotlight. */
   keyIntensity: number;
-  /** 0 → invisible, fades up to 1 as the PC settles — drives the rim light. */
+  /** 0 → invisible, fades up to 1 as the PC settles — drives both rim lights. */
   rimIntensity: number;
-  /** 0 → faint/soft, 1 → full/sharp — drives the contact shadow under the PC. */
-  shadowProgress: number;
   /** usePcIdle reads this so it stays out of the way while the entrance is running. */
   playingRef: React.RefObject<boolean>;
 }
@@ -86,7 +84,6 @@ export function usePcEntrance(): PcEntrance {
   // branch never needs to call a setState setter synchronously inside the effect below.
   const [keyIntensity, setKeyIntensity] = useState(() => (shouldPlayEntrance() ? 0 : 1));
   const [rimIntensity, setRimIntensity] = useState(() => (shouldPlayEntrance() ? 0 : 1));
-  const [shadowProgress, setShadowProgress] = useState(() => (shouldPlayEntrance() ? 0 : 1));
 
   useEffect(() => {
     // No "already started" guard: the cleanup below fully tears down both
@@ -116,7 +113,6 @@ export function usePcEntrance(): PcEntrance {
       group.rotation.set(0, PC_IDLE_YAW, 0);
       setKeyIntensity(1);
       setRimIntensity(1);
-      setShadowProgress(1);
       playingRef.current = false;
       markIntroPlayed();
       completeIntro();
@@ -138,7 +134,6 @@ export function usePcEntrance(): PcEntrance {
         group.rotation.y = MathUtils.lerp(PC_ENTRANCE_START_ROTATION_Y, PC_IDLE_YAW, t);
         const clamped = Math.min(1, Math.max(0, t));
         setRimIntensity(clamped);
-        setShadowProgress(clamped);
       },
       onComplete: finish,
     });
@@ -172,7 +167,7 @@ export function usePcEntrance(): PcEntrance {
     };
   }, [completeIntro]);
 
-  return { pcGroupRef, keyIntensity, rimIntensity, shadowProgress, playingRef };
+  return { pcGroupRef, keyIntensity, rimIntensity, playingRef };
 }
 
 /**

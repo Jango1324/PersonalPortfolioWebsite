@@ -1,40 +1,39 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { SpotLight as DreiSpotLight } from '@react-three/drei';
 import type { Object3D, SpotLight as SpotLightImpl } from 'three';
-import { DoubleSide, Quaternion, Vector3 } from 'three';
 
-const KEY_POSITION: [number, number, number] = [-0.7, 1.75, 0.9];
-const KEY_TARGET: [number, number, number] = [0, 0.22, 0.05];
-const RIM_POSITION: [number, number, number] = [0.6, 0.6, -0.8];
-
-const UP = new Vector3(0, 1, 0);
-
-/** Orientation + length for a mesh running between two points — used for the volumetric key-light cone. */
-function segmentBetween(from: Vector3, to: Vector3) {
-  const dir = to.clone().sub(from);
-  const length = dir.length();
-  const quaternion = new Quaternion().setFromUnitVectors(UP, dir.clone().normalize());
-  const midpoint = from.clone().add(to).multiplyScalar(0.5);
-  return { midpoint, quaternion, length };
-}
+const KEY_POSITION: [number, number, number] = [0, 1.7, 0.95];
+const KEY_TARGET: [number, number, number] = [0, 0.2, 0.08];
+const RIM_LEFT_POSITION: [number, number, number] = [-0.75, 0.55, -0.75];
+const RIM_RIGHT_POSITION: [number, number, number] = [0.75, 0.55, -0.75];
 
 interface LightingProps {
   /** 0 → off, flickers then holds at 1 — CLAUDE.md §3 "Entrance". */
   keyIntensity: number;
-  /** 0 → invisible, fades up to 1 as the PC settles. */
+  /** 0 → invisible, fades up to 1 as the PC settles — drives both rims together. */
   rimIntensity: number;
+  /** 0 → idle, 1 → fully exploded. The camera moves well away from the key's fixed position
+   * during "Open it up", so the volumetric beam mesh (sized for the idle framing) fades out
+   * rather than drifting oddly through the exploded-view frame. */
+  explode: number;
 }
 
 /**
- * "Studio noir" lighting — CLAUDE.md §3.5: one hard warm-white key spotlight
- * (~4000K) with a faint volumetric cone, a crisp cool-white rim (~6500K)
- * from behind-right, and an extremely low fill. Deliberately desaturated —
- * the only colour anywhere in the frame comes from the PC's own emissive
- * LEDs (and later the CRT), never from a tinted light. No green rim, no
- * coloured ambient wash; both existed in an earlier "phosphor green" pass
- * and are gone. `keyIntensity`/`rimIntensity` are driven by the entrance
- * timeline (`usePcEntrance`) — both sit at 1 once settled.
+ * "Top spotlight + rim" lighting — CLAUDE.md §3.5: one hard warm-white key
+ * directly above the PC (tipped slightly forward) with a genuinely visible
+ * volumetric beam, two crisp cool-white rims from behind-left/behind-right,
+ * and no fill beyond a hair of ambient so shadow sides stay near-black
+ * while still keeping their form via self-shadowing. Deliberately
+ * desaturated — the only colour anywhere in the frame comes from the PC's
+ * own emissive LEDs (and the CRT, once rendered).
+ *
+ * The volumetric beam uses drei's `<SpotLight volumetric>` helper (a
+ * shader-based cone, not a flat `meshBasicMaterial` mesh) specifically
+ * because a plain mesh cone was tried in Phases 2c/2d and read as a solid
+ * camera-facing wedge from most angles — the shader's angle/attenuation
+ * falloff avoids that failure mode.
  */
-export default function Lighting({ keyIntensity, rimIntensity }: LightingProps) {
+export default function Lighting({ keyIntensity, rimIntensity, explode }: LightingProps) {
   const keyRef = useRef<SpotLightImpl>(null);
   const keyTargetRef = useRef<Object3D>(null);
 
@@ -44,28 +43,25 @@ export default function Lighting({ keyIntensity, rimIntensity }: LightingProps) 
     }
   }, []);
 
-  const cone = useMemo(() => {
-    const lightPos = new Vector3(...KEY_POSITION);
-    const aimPoint = new Vector3(...KEY_TARGET);
-    // Short and narrow, stopping well short of the PC: the camera sits roughly along this
-    // same light-to-target axis, so a cone sized to reach the PC would have its wide open
-    // base filling almost the whole frame face-on. This is meant to be a faint suggestion
-    // of a beam near the source, not a shape the camera looks squarely into.
-    const stopPoint = lightPos.clone().lerp(aimPoint, 0.4);
-    return segmentBetween(stopPoint, lightPos);
-  }, []);
-
   return (
     <>
-      {/* Key: one hard warm-white (~4000K) spotlight — narrow cone, crisp shadows */}
-      <spotLight
+      {/* Key: hard warm-white (~4000K) spotlight from directly above, tipped slightly forward,
+          with a visible volumetric beam. Flickers on then holds steady during the entrance. */}
+      <DreiSpotLight
         ref={keyRef}
         position={KEY_POSITION}
-        angle={0.4}
-        penumbra={0.3}
-        intensity={keyIntensity * 1.6}
-        decay={1.4}
+        angle={0.32}
+        penumbra={0.25}
+        intensity={keyIntensity * 9}
+        distance={2}
+        decay={1.3}
         color="#fff1e0"
+        opacity={keyIntensity * 0.05 * (1 - explode)}
+        attenuation={18}
+        anglePower={7}
+        radiusTop={0.015}
+        radiusBottom={0.16}
+        volumetric
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
@@ -73,29 +69,12 @@ export default function Lighting({ keyIntensity, rimIntensity }: LightingProps) 
       />
       <object3D ref={keyTargetRef} position={KEY_TARGET} />
 
-      {/* Faint visible volumetric cone standing in for true god-rays (out of scope per CLAUDE.md §3) */}
-      <mesh position={cone.midpoint} quaternion={cone.quaternion} raycast={() => null}>
-        <coneGeometry args={[0.13, cone.length, 20, 1, true]} />
-        <meshBasicMaterial
-          color="#fff1e0"
-          transparent
-          opacity={keyIntensity * 0.06}
-          depthWrite={false}
-          side={DoubleSide}
-        />
-      </mesh>
+      {/* Rim ×2: crisp cool-white (~6500K), no colour tint, tracing the silhouette on both sides */}
+      <pointLight position={RIM_LEFT_POSITION} intensity={rimIntensity * 0.5} distance={1.8} decay={1.6} color="#dbe8ff" />
+      <pointLight position={RIM_RIGHT_POSITION} intensity={rimIntensity * 0.5} distance={1.8} decay={1.6} color="#dbe8ff" />
 
-      {/* Rim: crisp cool-white (~6500K), no colour tint — outlines the silhouette */}
-      <pointLight
-        position={RIM_POSITION}
-        intensity={rimIntensity * 0.55}
-        distance={2}
-        decay={1.6}
-        color="#dbe8ff"
-      />
-
-      {/* Fill: extremely low, just enough the shadow side is never pure black */}
-      <ambientLight intensity={0.035} />
+      {/* No separate fill — just enough ambient that the shadow side keeps its form, not pure black */}
+      <ambientLight intensity={0.025} />
     </>
   );
 }

@@ -5,7 +5,8 @@ import { useDocumentMeta } from './useDocumentMeta';
 import { isDebugMode } from '../scene/debugFlag';
 import LoadingScreen from './LoadingScreen';
 import ProjectPanel from '../panels/ProjectPanel';
-import TerminalStub from '../terminal/TerminalStub';
+import TerminalInputCapture from '../terminal/TerminalInputCapture';
+import PlainTextTerminal from '../terminal/PlainTextTerminal';
 import styles from './Landing.module.css';
 
 const Scene = lazy(() => import('../scene/Scene'));
@@ -104,7 +105,8 @@ export default function Landing() {
       )}
 
       <ProjectPanel />
-      <TerminalStub />
+      <TerminalInputCapture />
+      <PlainTextTerminal />
     </main>
   );
 }

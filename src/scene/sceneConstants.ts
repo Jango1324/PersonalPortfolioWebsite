@@ -1,21 +1,46 @@
 import { MathUtils } from 'three';
+import { PC_BOUNDS } from './pc/pcBounds';
+
+/** Vertical field of view of the main `Canvas` camera — kept here so the framing maths below can reference it. */
+export const CAMERA_FOV_DEG = 38;
+/** Elevation above the PC's own centre for a product-shot angle, without ever un-centring it (CLAUDE.md §3 "Framing"). */
+const CAMERA_ELEVATION_DEG = 10;
+/** Vertical framing target — CLAUDE.md §3 "Framing": "~22-25% of viewport height". Three.js's `fov` is vertical, so this
+ * one number also governs the mobile portrait case (~70% of viewport width) for free: see the comment below. */
+const TARGET_HEIGHT_FRACTION = 0.235;
 
 /**
- * Centred hero framing — CLAUDE.md §3 "floating hero in a void" (Phase 2d
- * centred/noir revision): the PC sits on-axis with the camera, small/medium
- * (~30–35% of viewport height), elevated slightly above. Its own idle yaw
- * (`PC_IDLE_YAW` below) supplies the ¾ read, so the camera itself stays
- * close to on-axis rather than needing a big lateral offset. The camera
- * only ever changes position for the mode-driven dolly/zoom moves (CRT
- * push-in, exploded-view zoom) — see `useModeTransforms` — never for the
- * idle/entrance/facing beats, where the PC does all the moving.
+ * Centred hero framing — CLAUDE.md §3 "Framing" (Phase 2e-A full-void
+ * revision): the camera looks exactly at `PC_BOUNDS.center` (computed in
+ * `pc/pcBounds.ts` from the PC's own geometry, not eyeballed), so the PC's
+ * bounding box sits dead centre in the viewport both horizontally and
+ * vertically — the camera carries no artistic lateral offset. Distance is
+ * derived from `PC_BOUNDS.size` so the PC reads at ~22-25% of viewport
+ * height. Three.js's `fov` is the *vertical* field of view regardless of
+ * aspect ratio, so this single distance/target pair produces the same
+ * height fraction on every breakpoint automatically — it also happens to
+ * put this PC's particular width/height ratio at ~70% of viewport width on
+ * a 390×844 portrait screen (see CLAUDE.md §3's mobile framing note), so no
+ * separate responsive logic is needed.
  *
- * Tune these by hand: append `?debug` to the URL to get free OrbitControls
- * in place of the fixed rig — drag until it looks right, then read the
- * logged position/target out of the console and paste the values back here.
+ * The camera only ever changes position for the mode-driven dolly/zoom
+ * moves (CRT push-in, exploded-view zoom) — see `useModeTransforms` — never
+ * for the idle/entrance/facing beats, where the PC does all the moving.
+ *
+ * Tune `TARGET_HEIGHT_FRACTION`/`CAMERA_ELEVATION_DEG` above by hand if the
+ * framing ever needs adjusting; append `?debug` to the URL for free
+ * OrbitControls to check how it reads interactively.
  */
-export const CAMERA_BASE_POSITION: [number, number, number] = [0, 0.55, 2.15];
-export const CAMERA_LOOK_TARGET: [number, number, number] = [0, 0.22, 0];
+const cameraDistance =
+  PC_BOUNDS.size[1] / (TARGET_HEIGHT_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
+const elevationRad = MathUtils.degToRad(CAMERA_ELEVATION_DEG);
+
+export const CAMERA_LOOK_TARGET: [number, number, number] = PC_BOUNDS.center;
+export const CAMERA_BASE_POSITION: [number, number, number] = [
+  PC_BOUNDS.center[0],
+  PC_BOUNDS.center[1] + cameraDistance * Math.sin(elevationRad),
+  PC_BOUNDS.center[2] + cameraDistance * Math.cos(elevationRad),
+];
 
 /**
  * The floating PC's rest pose once settled. Unlike Phase 2c, the PC itself
@@ -31,25 +56,47 @@ export const PC_ENTRANCE_START_ROTATION_Y = Math.PI / 2;
 /** How far above its rest height the PC starts, before descending into frame. */
 export const PC_ENTRANCE_START_Y_OFFSET = 1.3;
 
-/** The glossy reflective floor sits below the PC's feet — CLAUDE.md §3 "The void". */
-export const VOID_FLOOR_Y = -0.17;
-
 /** Duration (s) of the shared "facing" rotation — CLAUDE.md §3/§4. */
 export const FACING_DURATION = 1.2;
-/** Duration (s) of the power-on LED/CRT-warm + camera dolly beat. */
-export const POWER_DURATION = 1.8;
+/** Duration (s) of the combined power-on LED/CRT-warm + continuous camera dolly beat. */
+export const POWER_DURATION = 3.0;
+/** Where the LED/CRT warm-up (degauss, dot -> line -> raster) ends and the continuous camera dolly begins, within the shared 0..1 `power` progress. */
+export const POWER_WARMUP_END = 0.3;
 /** Duration (s) of the "Open it up" explode/reassemble beat. */
 export const EXPLODE_DURATION = 1.6;
 /** Duration (s) of the camera fly-to when focusing a single part. */
 export const FOCUS_DURATION = 0.9;
 
-/** Camera pose once dollied fully into the CRT screen — CLAUDE.md §3 "Power on path". */
-export const CRT_ZOOM_CAMERA_POSITION: [number, number, number] = [0, 0.3, 0.42];
-export const CRT_ZOOM_CAMERA_TARGET: [number, number, number] = [0, 0.3, 0];
+/**
+ * Camera pose once the continuous power-on dolly finishes — CLAUDE.md §3
+ * "Power on path": "the CRT screen fills ~85% of the viewport". Computed
+ * from the screen mesh's own known position/size (CRT.tsx/pc/constants.ts),
+ * not eyeballed, same reasoning as `pcBounds.ts`'s idle framing.
+ */
+const CRT_SCREEN_WIDTH = 0.38 - 0.05 * 2; // CRT_WIDTH - CRT_BEZEL*2
+const CRT_SCREEN_HEIGHT = 0.36 - 0.05 * 2; // CRT_HEIGHT - CRT_BEZEL*2
+const CRT_SCREEN_CENTER: [number, number, number] = [0, 0.03 + (0.36 + 0.015) / 2, 0.4 * 0.5 + 0.001];
+const TARGET_CRT_FILL_FRACTION = 0.85;
+const crtZoomDistance =
+  CRT_SCREEN_HEIGHT / (TARGET_CRT_FILL_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
 
-/** Camera pose for the fully exploded teardown view — CLAUDE.md §3 "Open it up path". */
-export const EXPLODE_CAMERA_POSITION: [number, number, number] = [-0.1, 0.45, 1.25];
-export const EXPLODE_CAMERA_TARGET: [number, number, number] = [-0.25, 0.25, 0];
+export const CRT_ZOOM_CAMERA_TARGET: [number, number, number] = CRT_SCREEN_CENTER;
+export const CRT_ZOOM_CAMERA_POSITION: [number, number, number] = [
+  CRT_SCREEN_CENTER[0],
+  CRT_SCREEN_CENTER[1],
+  CRT_SCREEN_CENTER[2] + crtZoomDistance,
+];
+/** Unused directly but documents the screen's own size for anything else that needs it. */
+export const CRT_SCREEN_SIZE: [number, number] = [CRT_SCREEN_WIDTH, CRT_SCREEN_HEIGHT];
+
+/**
+ * Camera pose for the fully exploded teardown view — CLAUDE.md §3 "Open it
+ * up path": "camera frames the whole assembly with ~10% margin". Pulled
+ * back further than Phase 2d's linear-axis explode to fit the wider radial
+ * spread (parts now reach ~0.6-0.7m from the motherboard on several axes).
+ */
+export const EXPLODE_CAMERA_POSITION: [number, number, number] = [-0.35, 0.55, 2.15];
+export const EXPLODE_CAMERA_TARGET: [number, number, number] = [-0.42, 0.26, -0.05];
 
 /** Limited drag-orbit around the exploded-view camera target — CLAUDE.md §3 "Open it up path". */
 export const EXPLODE_ORBIT_MAX_YAW = MathUtils.degToRad(35);

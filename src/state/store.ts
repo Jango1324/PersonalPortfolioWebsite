@@ -39,6 +39,8 @@ function writeStoredSoundPref(value: boolean): void {
 interface AppState {
   mode: Mode;
   focusedPart: PartId | null;
+  /** The part currently under the pointer in the exploded view, if any — CLAUDE.md §3 "Open it up path": drives the CAD callout and the ~40% dim on every other part. Not persisted across modes. */
+  hoveredPart: PartId | null;
   facingTarget: FacingTarget;
   soundOn: boolean;
   /**
@@ -54,6 +56,7 @@ interface AppState {
   openUp: () => void;
   /** Exploded -> focus. No-ops unless currently exploded. */
   focusPart: (id: PartId) => void;
+  setHoveredPart: (id: PartId | null) => void;
   /** focus -> exploded; exploded -> idle (reassemble); terminal/poweringOn/booting -> idle (same as exit). */
   back: () => void;
   /** terminal/booting/poweringOn -> idle, reversing the power-on chain. Same effect as `back()` from those modes. */
@@ -77,6 +80,7 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   mode: 'idle',
   focusedPart: null,
+  hoveredPart: null,
   facingTarget: null,
   soundOn: readStoredSoundPref(),
   introComplete: false,
@@ -93,8 +97,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   focusPart: (id) => {
     if (get().mode !== 'exploded') return;
-    set({ mode: 'focus', focusedPart: id });
+    set({ mode: 'focus', focusedPart: id, hoveredPart: null });
   },
+
+  setHoveredPart: (id) => set({ hoveredPart: id }),
 
   back: () => {
     const { mode } = get();
@@ -102,7 +108,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (mode === 'focus') {
       set({ mode: 'exploded', focusedPart: null });
     } else if (mode === 'exploded') {
-      set({ mode: 'idle', facingTarget: null });
+      set({ mode: 'idle', facingTarget: null, hoveredPart: null });
     } else if (mode === 'terminal') {
       set({ mode: 'idle', facingTarget: null });
     }
@@ -115,7 +121,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  reset: () => set({ mode: 'idle', focusedPart: null, facingTarget: null }),
+  reset: () => set({ mode: 'idle', focusedPart: null, facingTarget: null, hoveredPart: null }),
 
   toggleSound: () => {
     const next = !get().soundOn;

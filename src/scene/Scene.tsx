@@ -6,7 +6,7 @@ import { AgXToneMapping } from 'three';
 import { theme } from '../app/theme';
 import { useAppStore } from '../state/store';
 import CameraRig from './CameraRig';
-import { CAMERA_BASE_POSITION } from './sceneConstants';
+import { CAMERA_BASE_POSITION, CAMERA_FOV_DEG } from './sceneConstants';
 import Lighting from './Lighting';
 import Void from './Void';
 import PC from './pc/PC';
@@ -27,7 +27,7 @@ const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
 function VoidStage() {
   const mode = useAppStore((s) => s.mode);
   const focusedPart = useAppStore((s) => s.focusedPart);
-  const { pcGroupRef, keyIntensity, rimIntensity, shadowProgress, playingRef } = usePcEntrance();
+  const { pcGroupRef, keyIntensity, rimIntensity, playingRef } = usePcEntrance();
   const { facing, power, explode, focusT } = useModeTransforms();
   usePcIdle(pcGroupRef, playingRef, mode, facing);
 
@@ -36,11 +36,11 @@ function VoidStage() {
   return (
     <>
       <CameraRig power={power} explode={explode} focusT={focusT} focusedPart={focusedPart} orbitEnabled={interactive} />
-      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} />
+      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} explode={explode} />
       <group ref={pcGroupRef}>
         <PC power={power} explode={explode} interactive={interactive} />
       </group>
-      <Void shadowProgress={shadowProgress} />
+      <Void />
     </>
   );
 }
@@ -49,7 +49,8 @@ function VoidStage() {
  * The 3D void scene — lazy-loaded from Landing via React.lazy so
  * three/@react-three/fiber/drei stay out of the main bundle. Scale is
  * 1 unit = 1 real metre (CLAUDE.md §3), so the PC is built at true size;
- * the void itself has no fixed scale beyond that.
+ * the full void itself has no scale beyond that — nothing but the PC and
+ * the light that hits it (CLAUDE.md §3 "The full void").
  */
 export default function Scene() {
   const debug = isDebugMode();
@@ -59,15 +60,16 @@ export default function Scene() {
       <Canvas
         shadows="variance"
         dpr={[1, 1.75]}
-        camera={{ position: CAMERA_BASE_POSITION, fov: 38, near: 0.02, far: 10 }}
-        gl={{ antialias: true, toneMapping: AgXToneMapping, toneMappingExposure: 1.15 }}
+        camera={{ position: CAMERA_BASE_POSITION, fov: CAMERA_FOV_DEG, near: 0.02, far: 10 }}
+        gl={{ antialias: true, toneMapping: AgXToneMapping, toneMappingExposure: 1.6 }}
       >
-        {/* Pure black cinematic void — CLAUDE.md §3 "The void". No fog, no coloured ambient
-            wash: "studio noir" keeps colour to the PC's own emissive details only. */}
+        {/* Pure #000 — CLAUDE.md §3 "The full void". No fog, no ground plane, no coloured
+            ambient wash: colour comes only from the PC's own emissive details. */}
         <color attach="background" args={[theme.voidBg]} />
-        {/* Dim ambient reflections on plastic/glass. Poly Haven's "Dikhololo Night" HDRI
-            (CC0) via drei's "night" preset — see src/data/credits.ts */}
-        <Environment preset="night" environmentIntensity={0.1} />
+        {/* A hair of ambient reflection on plastic/glass, kept very low per the "no fill"
+            lighting recipe. Poly Haven's "Dikhololo Night" HDRI (CC0) via drei's "night"
+            preset — see src/data/credits.ts */}
+        <Environment preset="night" environmentIntensity={0.04} />
         <VoidStage />
         {debug && (
           <Suspense fallback={null}>
@@ -75,9 +77,12 @@ export default function Scene() {
           </Suspense>
         )}
         <EffectComposer>
-          <Bloom intensity={0.3} luminanceThreshold={0.72} luminanceSmoothing={0.25} />
-          <Vignette eskil={false} offset={0.3} darkness={0.8} />
-          <Noise opacity={0.018} />
+          {/* Scoped to LEDs/screen-glow only by a high luminance threshold rather than a
+              general pass, so the key-lit cream plastic doesn't bloom and wash out its
+              colour (CLAUDE.md §3.5 "bloom is scoped to LEDs only"). */}
+          <Bloom intensity={0.35} luminanceThreshold={0.88} luminanceSmoothing={0.2} mipmapBlur />
+          <Vignette eskil={false} offset={0.3} darkness={0.82} />
+          <Noise opacity={0.016} />
         </EffectComposer>
       </Canvas>
       <BiosOverlay />

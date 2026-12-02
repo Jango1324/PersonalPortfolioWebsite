@@ -6,8 +6,9 @@ import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, PANEL_THICKNESS, PANEL_INSET } 
 
 /**
  * The tower's removable side panel, flush against the +X face — modelled as
- * its own named mesh (not fused into Tower's shell). Slides out and parks
- * semi-transparent during "Open it up" — CLAUDE.md §3 "Open it up path".
+ * its own named mesh (not fused into Tower's shell). Moves far left during
+ * "Open it up", staying fully opaque (never covering another part) rather
+ * than fading — CLAUDE.md §3 "Open it up path".
  */
 export default function SidePanel({ explode }: { explode: number }) {
   const noise = useRoughnessNoiseTexture();
@@ -18,8 +19,6 @@ export default function SidePanel({ explode }: { explode: number }) {
     base[1] + SIDE_PANEL_EXPLODE.offset[1] * t,
     base[2] + SIDE_PANEL_EXPLODE.offset[2] * t,
   ];
-  // Parks semi-transparent once fully out, rather than fully invisible — still reads as "the panel", just set aside.
-  const opacity = 1 - t * 0.55;
 
   return (
     <group name="side-panel" position={position}>
@@ -30,7 +29,7 @@ export default function SidePanel({ explode }: { explode: number }) {
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
+        <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.75} roughnessMap={noise} metalness={0.03} />
       </RoundedBox>
     </group>
   );

@@ -3,6 +3,8 @@ import { SolderingIron, Breadboard, Multimeter, CoffeeMug, SolderSpool } from '.
 import { Oscilloscope, PowerSupply } from './Instruments';
 import { JPodPrototype, LooseParts } from './EasterEggProps';
 import { useAnimatedCanvasTexture } from './canvasTexture';
+import SodaCans from './room/SodaCans';
+import { FLOOR_Y } from './room/constants';
 
 const DESK_WIDTH = 1.7;
 const DESK_DEPTH = 0.85;
@@ -95,6 +97,9 @@ export default function Desk() {
       {/* Small dark mug + loose parts, tucked out of the foreground */}
       <CoffeeMug position={[0.6, 0, -0.28]} />
       <LooseParts position={[0.6, 0, -0.1]} />
+
+      {/* A couple of plain lime-green soda cans on the desk, a couple crushed by the bin */}
+      <SodaCans deskPosition={[0.1, 0, -0.32]} binPosition={[1.5, FLOOR_Y, 0.75]} />
     </group>
   );
 }

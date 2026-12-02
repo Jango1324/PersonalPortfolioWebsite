@@ -2,10 +2,12 @@ import { Instance, Instances } from '@react-three/drei';
 import { theme } from '../app/theme';
 import { useAnimatedCanvasTexture } from './canvasTexture';
 import { TurbineModel, RobotWheelIntake } from './EasterEggProps';
+import { ROOM_WIDTH, ROOM_HEIGHT, FLOOR_Y, BACK_WALL_Z } from './room/constants';
 
-const WALL_WIDTH = 2.6;
-const WALL_HEIGHT = 1.8;
-const WALL_Z = -0.42;
+const WALL_WIDTH = ROOM_WIDTH;
+const WALL_HEIGHT = ROOM_HEIGHT;
+const WALL_Z = BACK_WALL_Z;
+const WALL_CENTER_Y = FLOOR_Y + ROOM_HEIGHT / 2;
 
 const PEGBOARD_CENTER_X = -0.05;
 const PEGBOARD_WIDTH = 0.95;
@@ -155,7 +157,7 @@ export default function Backdrop() {
 
   return (
     <group name="backdrop">
-      <mesh position={[0, WALL_HEIGHT / 2 - 0.1, WALL_Z]} receiveShadow>
+      <mesh position={[0, WALL_CENTER_Y, WALL_Z]} receiveShadow>
         <planeGeometry args={[WALL_WIDTH, WALL_HEIGHT]} />
         <meshStandardMaterial color="#1b2420" roughness={0.9} />
       </mesh>

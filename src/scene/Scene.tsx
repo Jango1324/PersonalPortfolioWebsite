@@ -14,6 +14,8 @@ import { isDebugMode } from './debugFlag';
 
 // Debug-only perf HUD (draw calls / triangles) — never touches the main bundle.
 const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
+// The dorm room loads as its own chunk after the hero desk/PC — CLAUDE.md §3/§8 progressive loading.
+const Room = lazy(() => import('./room/Room'));
 
 /**
  * The 3D workbench scene — lazy-loaded from Landing via React.lazy so
@@ -37,13 +39,17 @@ export default function Scene() {
             desk edges fade — CLAUDE.md §3 revision (true-metre scale). */}
         <fog attach="fog" args={[theme.bg, 2.2, 3.6]} />
         {/* Dim ambient reflections on plastic/glass — CLAUDE.md §3 ("kill the white clay look"). */}
-        <Environment preset="apartment" environmentIntensity={0.25} />
+        {/* Poly Haven's "Dikhololo Night" HDRI (CC0) via drei's "night" preset — see src/data/credits.ts */}
+        <Environment preset="night" environmentIntensity={0.2} />
         <CameraRig />
         <Lighting />
         <Desk />
         <DeskLamp />
         <Backdrop />
         <PC />
+        <Suspense fallback={null}>
+          <Room />
+        </Suspense>
         {debug && (
           <Suspense fallback={null}>
             <Perf position="top-left" />

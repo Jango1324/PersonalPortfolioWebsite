@@ -22,6 +22,7 @@ export default function Landing() {
   const openUp = useAppStore((s) => s.openUp);
   const reset = useAppStore((s) => s.reset);
   const toggleSound = useAppStore((s) => s.toggleSound);
+  const introComplete = useAppStore((s) => s.introComplete);
 
   const isIdle = mode === 'idle';
   const debug = isDebugMode();
@@ -47,7 +48,7 @@ export default function Landing() {
         Sound: {soundOn ? 'On' : 'Off'}
       </button>
 
-      <div className={styles.hud}>
+      <div className={`${styles.hud} ${introComplete ? styles.hudVisible : ''}`}>
         <h1 className={styles.title}>An old PC, somehow still running.</h1>
         <p className={styles.subtitle}>
           Zhangir Meirbek — developer and electrical engineer. Power it on to explore the software

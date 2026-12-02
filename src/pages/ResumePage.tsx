@@ -4,6 +4,7 @@ import { profile } from '../data/profile';
 import { experience } from '../data/experience';
 import { projects } from '../data/projects';
 import { skillGroups, certifications } from '../data/skills';
+import { credits } from '../data/credits';
 import { useDocumentMeta } from '../app/useDocumentMeta';
 import styles from './ResumePage.module.css';
 
@@ -203,6 +204,19 @@ export default function ResumePage() {
         <a className={styles.downloadButton} href={RESUME_PDF_HREF} download>
           Download PDF
         </a>
+        <details className={styles.credits}>
+          <summary>Credits</summary>
+          <ul>
+            {credits.map((credit) => (
+              <li key={credit.title}>
+                <a href={credit.sourceUrl} target="_blank" rel="noreferrer">
+                  {credit.title}
+                </a>{' '}
+                — {credit.author} ({credit.licence})
+              </li>
+            ))}
+          </ul>
+        </details>
       </footer>
     </main>
   );

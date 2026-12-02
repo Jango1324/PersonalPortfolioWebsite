@@ -37,6 +37,12 @@ interface AppState {
   focusedPart: PartId | null;
   soundOn: boolean;
   /**
+   * False until the first-load establishing-shot dolly finishes (or is
+   * skipped, or never plays at all) — the overlay headline/buttons fade in
+   * only once this flips true. CLAUDE.md §3/§8 "intro camera shot".
+   */
+  introComplete: boolean;
+  /**
    * Enters a transitional mode and plays/reverses its GSAP timeline (wired up in a later phase).
    * No-ops while already mid-transition, per CLAUDE.md §4: "Ignore input while a transition is running."
    */
@@ -46,12 +52,14 @@ interface AppState {
   back: () => void;
   reset: () => void;
   toggleSound: () => void;
+  completeIntro: () => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
   mode: 'idle',
   focusedPart: null,
   soundOn: readStoredSoundPref(),
+  introComplete: false,
 
   powerOn: () => {
     if (TRANSIENT_MODES.includes(get().mode)) return;
@@ -90,4 +98,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     writeStoredSoundPref(next);
     set({ soundOn: next });
   },
+
+  completeIntro: () => set({ introComplete: true }),
 }));

@@ -45,17 +45,42 @@ all three places.
 
 ## Credits
 
-Every 3D asset in `src/scene/` is built procedurally from primitives — no GLB imports ship in
-this build. CLAUDE.md §3 allows CC0 models (Poly Haven, Kenney, Quaternius, Sketchfab) for a
-handful of complex instruments, so these were checked before building procedurally:
+Only CC0 and CC-BY 3.0/4.0 assets are allowed anywhere in this project (CLAUDE.md §3/§8) — see
+`src/data/credits.ts` for the structured, single-source list (also surfaced on `/resume` and,
+from Phase 4, the terminal's `credits` command):
 
-- **CRT monitor** — Poly Haven has two CC0 CRT *television* models (`Television_01`,
-  `television_02`), but neither matches a 15" PC monitor's proportions or detailing (no VGA
-  cable/stand, TV-specific knobs); built procedurally instead.
-- **Retro PC tower, oscilloscope, bench PSU, beige keyboard** — no suitable CC0 match found on
-  Poly Haven (checked the Electronics & Appliances, Office & Stationery, and Tools & Equipment
-  categories directly via their API). Built procedurally instead.
+| Asset | Author | Source | Licence | Changes |
+| --- | --- | --- | --- | --- |
+| Dikhololo Night (HDRI) | Poly Haven | [polyhaven.com/a/dikhololo_night](https://polyhaven.com/a/dikhololo_night) | CC0 | Used unmodified, at low intensity, as the scene's ambient reflection environment (`<Environment preset="night">`). |
 
-If a better match turns up later, swap it in per the licensing/compression rules in CLAUDE.md §3 —
-the side panel, thumbscrews, power button, LEDs and internals still need to come in as separate
-named meshes for Phase 6 to animate.
+Everything else — the retro PC tower, CRT, keyboard, mouse, oscilloscope, bench PSU, and every
+room prop (walls, window, bed, bookshelf, records, soda cans, string lights) — is hand-authored
+procedurally from three.js primitives. That wasn't the default; it's the result of two rounds of
+licence-filtered searching that came up short:
+
+**Round 1 — Poly Haven** (checked Electronics & Appliances, Office & Stationery, and Tools &
+Equipment categories directly via Poly Haven's API):
+- **CRT monitor** — two CC0 CRT *television* models exist (`Television_01`, `television_02`), but
+  neither matches a 15" PC monitor's proportions or detailing (no VGA cable/stand, TV-specific
+  knobs/grille).
+- **Tower, oscilloscope, bench PSU, keyboard** — nothing found.
+
+**Round 2 — Sketchfab (CC0/CC-BY filtered) and Kenney.nl**:
+- **Tower** — one standalone CC-BY match exists ("Old Computer Tower-01"), but its page couldn't
+  be rendered to verify mesh topology, and CLAUDE.md §3 requires the side panel, thumbscrews,
+  power button, LEDs and internals to come in as separate named meshes for Phase 6 to animate — a
+  hard requirement I couldn't verify sight-unseen, so the brief's own fallback applies: keep the
+  procedural tower and upgrade its quality instead.
+- **Oscilloscope** (CC-BY "TDS-420 Digital Oscilloscope", ~290k triangles) and **bench PSU**
+  (CC-BY photogrammetry scan, ~100k triangles) — both strong, well-licensed matches, but each
+  alone would burn 35–100% of the entire scene's 300k-triangle budget. Not usable here regardless
+  of licence.
+- **Keyboard, ball mouse** — nothing suitable found standalone.
+- **Kenney.nl** — no computer-related assets in its catalogue at all.
+- A bundled CC-BY "Retro Low-Poly Computer Setup" covers all four peripherals at once, but as a
+  single low-poly stylized mesh it almost certainly can't be split into the separately-animatable
+  parts the tower needs, for the same reason as the standalone tower above.
+
+If a future pass finds something that actually clears the separable-mesh bar (or the triangle
+budget), swap it in per CLAUDE.md §3's licensing/compression rules. Until then, every part listed
+above stays procedural.

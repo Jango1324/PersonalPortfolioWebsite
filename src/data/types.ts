@@ -13,7 +13,7 @@ export interface Person {
 export type ProjectCategory = 'software' | 'hardware';
 
 /** Hardware projects map onto one named mesh group inside the 3D PC teardown (CLAUDE.md §3). */
-export type PartId = 'speaker' | 'camera' | 'fan' | 'motherboard' | 'battery' | 'ram';
+export type PartId = 'soundCard' | 'webcam' | 'heatsinkFan' | 'motherboard' | 'psu' | 'ram';
 
 export interface ProjectLinks {
   github?: string;

@@ -5,6 +5,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Vector3 } from 'three';
 import { CAMERA_BASE_POSITION, CAMERA_LOOK_TARGET } from './sceneConstants';
 import { isDebugMode } from './debugFlag';
+import { useIntroCamera } from './IntroCamera';
 
 const LOOK_TARGET = new Vector3(...CAMERA_LOOK_TARGET);
 const PARALLAX_X = 0.047;
@@ -25,9 +26,10 @@ export default function CameraRig() {
   const debug = isDebugMode();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const logTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const introPlayingRef = useIntroCamera();
 
   useFrame(({ pointer }) => {
-    if (debug) return;
+    if (debug || introPlayingRef.current) return;
     const targetX = CAMERA_BASE_POSITION[0] + pointer.x * PARALLAX_X;
     const targetY = CAMERA_BASE_POSITION[1] + pointer.y * PARALLAX_Y;
     camera.position.x += (targetX - camera.position.x) * EASE;

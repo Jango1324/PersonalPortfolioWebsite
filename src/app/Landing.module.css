@@ -28,10 +28,27 @@
   /* Dragging across the 3D canvas (mouse parallax, ?debug orbit) must never leave this
      overlay text highlighted — it's chrome, not copy. */
   user-select: none;
+  /* Fades in only once the intro camera dolly arrives — CLAUDE.md §3/§8. */
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.hud.hudVisible {
+  opacity: 1;
 }
 
 .hud > * {
   pointer-events: auto;
+}
+
+.hud:not(.hudVisible) > * {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud {
+    transition: none;
+  }
 }
 
 /* Desktop: text column occupies the left third, PC composed in the right two-thirds. */

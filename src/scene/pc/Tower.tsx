@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Instance, Instances, RoundedBox } from '@react-three/drei';
 import type { Mesh, MeshStandardMaterial } from 'three';
 import { theme } from '../../app/theme';
+import { useAppStore } from '../../state/store';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
 import { useAnimatedCanvasTexture } from '../canvasTexture';
 import Motherboard from '../parts/Motherboard';
@@ -56,6 +57,10 @@ export default function Tower() {
   const hddLedRef = useRef<Mesh>(null);
   const noise = useRoughnessNoiseTexture();
   const stickerTexture = useAnimatedCanvasTexture(160, 48, drawStickers, { animate: false });
+  // The internals sit fully invisible behind the closed side panel until Phase 6 unscrews
+  // it — skip rendering them (and their draw calls) until the panel is actually off, to
+  // stay inside the void's <120 draw call budget (CLAUDE.md §3 "Performance budget").
+  const panelOff = useAppStore((s) => s.mode === 'unscrewing' || s.mode === 'teardown' || s.mode === 'focus');
 
   useFrame(({ clock }) => {
     if (!hddLedRef.current) return;
@@ -80,8 +85,9 @@ export default function Tower() {
 
       {/* Front bezel, a hair proud of the case front */}
       <group position={[0, 0, TOWER_DEPTH / 2 + 0.0005]}>
-        {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) */}
-        <mesh position={[0, TOWER_HEIGHT - 0.09, 0]} castShadow>
+        {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) — thin flush overlays, too
+            shallow for a cast shadow to read at this scale (CLAUDE.md §3 perf budget) */}
+        <mesh position={[0, TOWER_HEIGHT - 0.09, 0]}>
           <boxGeometry args={[TOWER_WIDTH - 0.03, 0.045, 0.002]} />
           <meshStandardMaterial color="#141414" roughness={0.5} />
         </mesh>
@@ -89,7 +95,7 @@ export default function Tower() {
           <boxGeometry args={[TOWER_WIDTH - 0.045, 0.004, 0.0015]} />
           <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
         </mesh>
-        <mesh position={[0, TOWER_HEIGHT - 0.145, 0]} castShadow>
+        <mesh position={[0, TOWER_HEIGHT - 0.145, 0]}>
           <boxGeometry args={[TOWER_WIDTH - 0.03, 0.03, 0.002]} />
           <meshStandardMaterial color="#141414" roughness={0.5} />
         </mesh>
@@ -103,13 +109,13 @@ export default function Tower() {
           ))}
         </Instances>
 
-        {/* Power button */}
-        <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2} castShadow>
+        {/* Power + reset buttons — small enough a cast shadow is invisible at this scale,
+            so both skip the extra shadow-map draw call (CLAUDE.md §3 perf budget) */}
+        <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2}>
           <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
           <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
         </mesh>
-        {/* Reset button, smaller, beside it */}
-        <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2} castShadow>
+        <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2}>
           <cylinderGeometry args={[0.005, 0.005, 0.005, 16]} />
           <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
         </mesh>
@@ -132,17 +138,21 @@ export default function Tower() {
         <meshStandardMaterial map={stickerTexture} roughness={0.8} />
       </mesh>
 
-      {/* Internals — modelled now, hidden behind the closed side panel until Phase 6 unscrews it */}
-      <Motherboard position={[-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0]} />
-      <Ram position={[-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05]} />
-      <HeatsinkFan position={[-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02]} />
-      <SoundCard position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06]} />
-      <Gpu position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08]} />
-      <Psu position={[0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1]} />
-      <Hdd position={[0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12]} />
-      <CdromDrive position={[0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1]} />
-      <FloppyDrive position={[0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1]} />
-      <RibbonCables position={[-0.02, TOWER_HEIGHT * 0.6, 0.02]} />
+      {/* Internals — modelled now, only actually rendered once the side panel is off */}
+      {panelOff && (
+        <>
+          <Motherboard position={[-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0]} />
+          <Ram position={[-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05]} />
+          <HeatsinkFan position={[-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02]} />
+          <SoundCard position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06]} />
+          <Gpu position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08]} />
+          <Psu position={[0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1]} />
+          <Hdd position={[0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12]} />
+          <CdromDrive position={[0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1]} />
+          <FloppyDrive position={[0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1]} />
+          <RibbonCables position={[-0.02, TOWER_HEIGHT * 0.6, 0.02]} />
+        </>
+      )}
     </group>
   );
 }

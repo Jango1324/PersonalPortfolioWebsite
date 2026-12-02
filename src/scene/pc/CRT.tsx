@@ -1,7 +1,6 @@
 import { Instance, Instances, RoundedBox, Text } from '@react-three/drei';
 import { theme } from '../../app/theme';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
-import HoverProp from '../HoverProp';
 import Webcam from './Webcam';
 import {
   CRT_WIDTH,
@@ -27,8 +26,9 @@ export default function CRT() {
 
   return (
     <group name="crt-monitor">
-      {/* Swivel stand */}
-      <mesh position={[0, CRT_STAND_HEIGHT / 2, 0]} castShadow receiveShadow>
+      {/* Swivel stand — short enough its own cast shadow is lost under the bezel above it
+          (CLAUDE.md §3 perf budget) */}
+      <mesh position={[0, CRT_STAND_HEIGHT / 2, 0]} receiveShadow>
         <cylinderGeometry args={[0.1, 0.12, CRT_STAND_HEIGHT, 20]} />
         <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.6} roughnessMap={noise} />
       </mesh>
@@ -65,7 +65,7 @@ export default function CRT() {
         </mesh>
 
         {/* Brightness / contrast knobs, bottom-right of the bezel */}
-        <Instances limit={2} castShadow>
+        <Instances limit={2}>
           <cylinderGeometry args={[0.007, 0.007, 0.006, 14]} />
           <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
           <Instance
@@ -97,30 +97,6 @@ export default function CRT() {
 
         {/* Webcam clipped on top, visible from the start */}
         <Webcam position={[0, BODY_HEIGHT + 0.004, CRT_DEPTH * 0.25]} />
-
-        {/* Sticky note on the bezel's front corner */}
-        <HoverProp
-          label="still not done"
-          position={[CRT_WIDTH / 2 - 0.03, BODY_HEIGHT - 0.03, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.001]}
-        >
-          <group rotation-z={0.12}>
-            <mesh castShadow>
-              <planeGeometry args={[0.035, 0.035]} />
-              <meshStandardMaterial color="#f5e268" roughness={0.9} />
-            </mesh>
-            <Text
-              position={[0, 0, 0.0001]}
-              fontSize={0.0035}
-              color="#2a2a1a"
-              anchorX="center"
-              anchorY="middle"
-              maxWidth={0.03}
-              textAlign="center"
-            >
-              {'TODO:\nget co-op'}
-            </Text>
-          </group>
-        </HoverProp>
       </group>
     </group>
   );

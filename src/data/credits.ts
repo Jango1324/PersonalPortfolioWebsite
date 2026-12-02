@@ -13,10 +13,9 @@ export interface Credit {
  * `credits` terminal command.
  *
  * Everything in the scene is otherwise built procedurally — the retro PC
- * tower, CRT, keyboard, mouse, oscilloscope, bench PSU, and every room prop
- * are hand-authored three.js primitives, not downloaded models. See the
- * README "Credits" section for the CC0/CC-BY search that preceded that
- * decision (nothing suitable was found for most categories).
+ * tower, CRT, keyboard, and mouse are hand-authored three.js primitives, not
+ * downloaded models. See the README "Credits" section for the CC0/CC-BY
+ * search that preceded that decision (nothing suitable was found).
  */
 export const credits: Credit[] = [
   {

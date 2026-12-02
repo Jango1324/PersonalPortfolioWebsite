@@ -1,7 +1,8 @@
 # Retro PC — Zhangir Meirbek's Portfolio
 
-An interactive, 3D "retro PC on a workbench" portfolio. See `CLAUDE.md` for the full concept,
-design system, and content spec, and `PROMPTS.md` for the phased build plan.
+An interactive 3D portfolio built around a single retro PC floating in a black cinematic void.
+See `CLAUDE.md` for the full concept, design system, and content spec, and `PROMPTS.md` for the
+phased build plan.
 
 ## Stack
 
@@ -53,9 +54,8 @@ from Phase 4, the terminal's `credits` command):
 | --- | --- | --- | --- | --- |
 | Dikhololo Night (HDRI) | Poly Haven | [polyhaven.com/a/dikhololo_night](https://polyhaven.com/a/dikhololo_night) | CC0 | Used unmodified, at low intensity, as the scene's ambient reflection environment (`<Environment preset="night">`). |
 
-Everything else — the retro PC tower, CRT, keyboard, mouse, oscilloscope, bench PSU, and every
-room prop (walls, window, bed, bookshelf, records, soda cans, string lights) — is hand-authored
-procedurally from three.js primitives. That wasn't the default; it's the result of two rounds of
+Everything else — the retro PC tower, CRT, keyboard, and mouse — is hand-authored procedurally
+from three.js primitives. That wasn't the default; it's the result of two rounds of
 licence-filtered searching that came up short:
 
 **Round 1 — Poly Haven** (checked Electronics & Appliances, Office & Stationery, and Tools &
@@ -63,7 +63,7 @@ Equipment categories directly via Poly Haven's API):
 - **CRT monitor** — two CC0 CRT *television* models exist (`Television_01`, `television_02`), but
   neither matches a 15" PC monitor's proportions or detailing (no VGA cable/stand, TV-specific
   knobs/grille).
-- **Tower, oscilloscope, bench PSU, keyboard** — nothing found.
+- **Tower, keyboard** — nothing found.
 
 **Round 2 — Sketchfab (CC0/CC-BY filtered) and Kenney.nl**:
 - **Tower** — one standalone CC-BY match exists ("Old Computer Tower-01"), but its page couldn't
@@ -71,16 +71,20 @@ Equipment categories directly via Poly Haven's API):
   power button, LEDs and internals to come in as separate named meshes for Phase 6 to animate — a
   hard requirement I couldn't verify sight-unseen, so the brief's own fallback applies: keep the
   procedural tower and upgrade its quality instead.
-- **Oscilloscope** (CC-BY "TDS-420 Digital Oscilloscope", ~290k triangles) and **bench PSU**
-  (CC-BY photogrammetry scan, ~100k triangles) — both strong, well-licensed matches, but each
-  alone would burn 35–100% of the entire scene's 300k-triangle budget. Not usable here regardless
-  of licence.
 - **Keyboard, ball mouse** — nothing suitable found standalone.
 - **Kenney.nl** — no computer-related assets in its catalogue at all.
 - A bundled CC-BY "Retro Low-Poly Computer Setup" covers all four peripherals at once, but as a
   single low-poly stylized mesh it almost certainly can't be split into the separately-animatable
   parts the tower needs, for the same reason as the standalone tower above.
 
-If a future pass finds something that actually clears the separable-mesh bar (or the triangle
-budget), swap it in per CLAUDE.md §3's licensing/compression rules. Until then, every part listed
-above stays procedural.
+**Phase 2c ("floating PC in a void")** loosened the hero's triangle budget considerably
+(~200k tris, now that there's no room competing for it) and re-opened the question of whether a
+CC0/CC-BY CRT/keyboard/mouse model was worth another look. It wasn't re-run: the CRT televisions
+above were disqualified on *proportions and detailing*, not triangle count, so a bigger budget
+doesn't change that verdict; the keyboard/mouse search already came up empty on Sketchfab and
+Kenney; and the tower stays procedural regardless, by CLAUDE.md §3's explicit rule. The
+oscilloscope and bench PSU candidates from Round 2 are moot — those were room/workbench props,
+and the room is gone in this phase.
+
+If a future pass finds something that actually clears the separable-mesh bar, swap it in per
+CLAUDE.md §3's licensing/compression rules. Until then, every part listed above stays procedural.

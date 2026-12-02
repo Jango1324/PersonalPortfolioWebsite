@@ -22,17 +22,18 @@ export default function Webcam({ position }: { position: [number, number, number
 
   return (
     <HoverProp label="it's watching for pedestrians" position={position}>
-      {/* clip over the CRT's top edge */}
-      <mesh position={[0, 0.006, -0.015]} castShadow>
+      {/* clip over the CRT's top edge — small/dark enough that a cast shadow never reads at
+          this scale, so it skips the extra shadow-map draw call (CLAUDE.md §3 perf budget) */}
+      <mesh position={[0, 0.006, -0.015]}>
         <boxGeometry args={[0.02, 0.012, 0.03]} />
         <meshStandardMaterial color="#1c1c1c" roughness={0.5} />
       </mesh>
       <group ref={panRef} position={[0, 0.012, 0]}>
-        <mesh castShadow>
+        <mesh>
           <cylinderGeometry args={[0.009, 0.009, 0.014, 16]} />
           <meshStandardMaterial color="#222" roughness={0.4} />
         </mesh>
-        <mesh position={[0, 0.002, 0.008]} rotation-x={Math.PI / 2} castShadow>
+        <mesh position={[0, 0.002, 0.008]} rotation-x={Math.PI / 2}>
           <cylinderGeometry args={[0.006, 0.006, 0.008, 16]} />
           <meshStandardMaterial color="#111" roughness={0.2} metalness={0.3} />
         </mesh>

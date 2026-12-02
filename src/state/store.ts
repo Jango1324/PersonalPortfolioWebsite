@@ -7,12 +7,12 @@ export type Mode =
   | 'poweringOn'
   | 'booting'
   | 'terminal'
-  | 'orbiting'
+  | 'rotating'
   | 'unscrewing'
   | 'teardown'
   | 'focus';
 
-const TRANSIENT_MODES: Mode[] = ['poweringOn', 'booting', 'orbiting', 'unscrewing'];
+const TRANSIENT_MODES: Mode[] = ['poweringOn', 'booting', 'rotating', 'unscrewing'];
 
 const SOUND_STORAGE_KEY = 'oldlaptop:soundOn';
 
@@ -37,9 +37,9 @@ interface AppState {
   focusedPart: PartId | null;
   soundOn: boolean;
   /**
-   * False until the first-load establishing-shot dolly finishes (or is
-   * skipped, or never plays at all) — the overlay headline/buttons fade in
-   * only once this flips true. CLAUDE.md §3/§8 "intro camera shot".
+   * False until the first-load "float down & settle" entrance finishes (or
+   * is skipped, or never plays at all) — the overlay headline/buttons fade
+   * in only once this flips true. CLAUDE.md §3/§8 "Entrance".
    */
   introComplete: boolean;
   /**
@@ -71,8 +71,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   openUp: () => {
     if (TRANSIENT_MODES.includes(get().mode)) return;
     if (get().mode !== 'idle') return;
-    // TODO(phase 6): drive this via the openUp GSAP timeline (orbiting -> unscrewing -> teardown).
-    set({ mode: 'orbiting' });
+    // TODO(phase 6): drive this via the openUp GSAP timeline (rotating -> unscrewing -> teardown).
+    set({ mode: 'rotating' });
   },
 
   focusPart: (id) => {

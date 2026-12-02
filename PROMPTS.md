@@ -53,13 +53,16 @@ framing at 1440×900 and 390×844.
 ## Phase 3: "Power on" → boot → terminal
 
 ```
-Implement the powerOn timeline (src/scene/timelines/powerOn.ts) with GSAP:
-power button press → front-panel HDD LED flickers → fan spins up → the CRT warms up
-(a white dot expands into a full raster) → BootScreen (BIOS POST, ZHANGIR-OS v1.0,
-memory count, login: guest) rendered onto the CRT → camera dolly into the CRT →
-cross-fade to a full-viewport DOM terminal (§5). Any key skips the boot. Input is
-locked during transitions. The `exit` command must play the timeline in reverse
-cleanly (CRT raster collapses back to a dot, fan spins down). Use a stub Terminal
+Implement the powerOn timeline (src/scene/timelines/powerOn.ts) with GSAP, replacing
+the Phase 2c stub: power button press → front-panel HDD LED flickers → fan spins up →
+the CRT warms up (a white dot expands into a full raster) → BootScreen (BIOS POST,
+ZHANGIR-OS v1.0, memory count, login: guest) rendered onto the CRT → camera pushes in
+from the floating hero framing through the CRT glass (the PC stays put in the void;
+only the camera moves) → cross-fade to a full-viewport DOM terminal (§5). Any key
+skips the boot. Input is locked during transitions; the idle hover-bob/yaw-sway/
+cursor-tilt motions from Phase 2c pause for the duration. The `exit` command must play
+the timeline in reverse cleanly (CRT raster collapses back to a dot, fan spins down,
+camera eases back out to the hero framing, idle motion resumes). Use a stub Terminal
 for now that only supports `help` and `exit`.
 ```
 
@@ -86,21 +89,25 @@ Give me CLI flags for size and palette count so I can tune the look, and
 generate 3 variants (32px/12 colours, 48px/16, 64px/24) for me to pick from.
 ```
 
-## Phase 6: "Open it up" → orbit → unscrew → teardown
+## Phase 6: "Open it up" → rotate → unscrew → teardown
 
 ```
-Implement the openUp timeline: camera orbits from the hero angle to the tower's left
-side (mode 'orbiting'), 2–3 thumbscrews at the back spin out (staggered) and drop with
-a little physics-y bounce, the side panel slides back and lifts away, revealing
-internals. Build the parts in src/scene/parts/ per the §3 table (sound card + internal
-speaker, CPU heatsink + fan, motherboard, PSU, RAM) with their idle details, plus the
-non-interactive set dressing (HDD, CD-ROM, floppy drive, GPU, IDE ribbon cables). The
-webcam clipped on the CRT (Pedestrian Detection) is already visible before this
-timeline runs — wire its hotspot here rather than building a new mesh.
+Implement the openUp timeline, replacing the Phase 2c stub: the floating PC itself
+rotates in the void (mode 'rotating') until the tower's left side faces the camera —
+the camera stays put, same as the rest of the void composition — then 2–3 thumbscrews
+at the back spin out (staggered) and fall away into the black (no floor to land on,
+just fade out past a short distance), the side panel floats off and fades, revealing
+internals lit by their own idle glow. Build the parts in src/scene/parts/ per the §3
+table (sound card + internal speaker, CPU heatsink + fan, motherboard, PSU, RAM) with
+their idle details, plus the non-interactive set dressing (HDD, CD-ROM, floppy drive,
+GPU, IDE ribbon cables). The webcam clipped on the CRT (Pedestrian Detection) is
+already visible before this timeline runs — wire its hotspot here rather than
+building a new mesh.
 Hotspot.tsx: hover = outline + floating label; click = focusPart(id) eases the
 camera to that part and opens panels/ProjectPanel.tsx (slide-in, media, stack, bullets,
 links, prev/next). Keyboard: Tab cycles parts, Enter opens, Esc backs out.
-Limited OrbitControls only in teardown. Add a "Reassemble" button (reverse timeline)
+Limited OrbitControls only in teardown. Add a "Reassemble" button (reverse timeline,
+thumbscrews fly back in from the void and re-seat, PC rotates back to the hero angle)
 and a "Power on instead" shortcut. The `hardware` terminal command should get here too.
 ```
 
@@ -108,13 +115,17 @@ and a "Power on instead" shortcut. The `hardware` terminal command should get he
 
 ```
 1) Lite mode (src/fallback/Lite.tsx) per §8: for no-WebGL, reduced motion, or
-   small touch screens; offer a "Try 3D anyway" toggle. Terminal works fully;
-   engineering becomes an illustrated component grid using the same data.
-2) Performance: frameloop="demand" in terminal mode and hidden tabs, check bundle
-   sizes against the budget, code-split the terminal and scene, compress textures.
+   small touch screens; offer a "Try 3D anyway" toggle. Render it as the PC on a
+   plain dark background (no void staging needed at this tier) with a static
+   version of the hero framing. Terminal works fully; engineering becomes an
+   illustrated component grid using the same data.
+2) Performance: frameloop="demand" in terminal mode and hidden tabs, hold to the
+   §3 void budget (<120 draw calls, ≥60fps at DPR 1.5), check bundle sizes against
+   the budget, code-split the terminal and scene, compress textures.
 3) Polish: tiny optional sounds (click, fan whirr, boot chime, screw ping) behind
-   the toggle, a subtle postprocessing bloom on screen/LEDs, cursor changes on hover,
-   a first-visit hint ("press the power button… or grab the screwdriver").
+   the toggle, tune the existing bloom/vignette/grain postprocessing stack from
+   Phase 2c, cursor changes on hover, a first-visit hint ("press the power
+   button… or grab the screwdriver").
 Report Lighthouse numbers for / and /resume before and after.
 ```
 

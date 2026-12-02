@@ -1,72 +1,104 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Object3D, SpotLight as SpotLightImpl } from 'three';
-import { LAMP_HEAD_POSITION, LAMP_TARGET_POSITION, LAMP_WARM_COLOR } from './lampConstants';
-import { RIGHT_WALL_X, WINDOW_CENTER_Y, WINDOW_CENTER_Z, BACK_WALL_Z, CEILING_Y } from './room/constants';
+import { DoubleSide, Quaternion, Vector3 } from 'three';
+import { theme } from '../app/theme';
+
+const KEY_POSITION: [number, number, number] = [-0.95, 1.55, 0.95];
+const KEY_TARGET: [number, number, number] = [0, 0.22, 0.05];
+const RIM_POSITION: [number, number, number] = [0.65, 0.55, -0.75];
+const KICKER_POSITION: [number, number, number] = [-0.85, 0.4, 0.5];
+
+const UP = new Vector3(0, 1, 0);
+
+/** Orientation + length for a mesh running between two points — used for the volumetric key-light cone. */
+function segmentBetween(from: Vector3, to: Vector3) {
+  const dir = to.clone().sub(from);
+  const length = dir.length();
+  const quaternion = new Quaternion().setFromUnitVectors(UP, dir.clone().normalize());
+  const midpoint = from.clone().add(to).multiplyScalar(0.5);
+  return { midpoint, quaternion, length };
+}
+
+interface LightingProps {
+  /** 0 → off, flickers then holds at 1 — CLAUDE.md §3 "Entrance". */
+  keyIntensity: number;
+  /** 0 → invisible, fades up to 1 as the PC settles. */
+  rimIntensity: number;
+}
 
 /**
- * Dorm-room lighting recipe — CLAUDE.md §3.5:
- * - key: the warm 2700K desk lamp, lighting the PC.
- * - fill: warm 2200K string lights along the back wall.
- * - rim: cool moonlight + snow-glow through the window, opposite the lamp.
- * - accent: each instrument's own screen (handled per-component).
- * Plus a dim ambient/hemisphere floor so nothing important reads pure black.
- *
- * Intensities here are much lower than a first guess would suggest: at
- * true 1-unit-=-1-metre scale, every point/spot light sits only tens of
- * centimetres from what it's lighting, so inverse-square falloff makes
- * them read far brighter than the same numbers would at a diorama scale.
- * Ambient/hemisphere intensities aren't distance-dependent and don't need
- * the same correction.
+ * Cinematic void lighting — CLAUDE.md §3.5 "Lighting recipe (the void)": a
+ * warm ~3200K hard spotlight (key, with a faint volumetric cone standing in
+ * for true god-rays), a phosphor-green rim from behind/right outlining the
+ * silhouette, and a dim cool-white kicker from the left so the CRT doesn't
+ * disappear into the black. `keyIntensity`/`rimIntensity` are driven by the
+ * entrance timeline (usePcEntrance) — both sit at 1 once settled.
  */
-export default function Lighting() {
-  const spotRef = useRef<SpotLightImpl>(null);
-  const targetRef = useRef<Object3D>(null);
+export default function Lighting({ keyIntensity, rimIntensity }: LightingProps) {
+  const keyRef = useRef<SpotLightImpl>(null);
+  const keyTargetRef = useRef<Object3D>(null);
 
   useEffect(() => {
-    if (spotRef.current && targetRef.current) {
-      spotRef.current.target = targetRef.current;
+    if (keyRef.current && keyTargetRef.current) {
+      keyRef.current.target = keyTargetRef.current;
     }
+  }, []);
+
+  const cone = useMemo(() => {
+    const lightPos = new Vector3(...KEY_POSITION);
+    const aimPoint = new Vector3(...KEY_TARGET);
+    // Short and narrow, stopping well short of the PC: the camera sits roughly along this
+    // same light-to-target axis, so a cone sized to reach the PC would have its wide open
+    // base filling almost the whole frame face-on. This is meant to be a faint suggestion
+    // of a beam near the source, not a shape the camera looks squarely into.
+    const stopPoint = lightPos.clone().lerp(aimPoint, 0.4);
+    return segmentBetween(stopPoint, lightPos);
   }, []);
 
   return (
     <>
-      {/* Key: the desk lamp, lighting the PC */}
+      {/* Key: warm ~3200K hard spotlight — flickers on then holds steady during the entrance */}
       <spotLight
-        ref={spotRef}
-        position={LAMP_HEAD_POSITION}
-        angle={0.88}
-        penumbra={0.75}
-        intensity={0.55}
-        decay={1}
-        color={LAMP_WARM_COLOR}
+        ref={keyRef}
+        position={KEY_POSITION}
+        angle={0.55}
+        penumbra={0.4}
+        intensity={keyIntensity * 1.3}
+        decay={1.4}
+        color="#ffb46a"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
-        shadow-radius={6}
+        shadow-radius={4}
       />
-      <object3D ref={targetRef} position={LAMP_TARGET_POSITION} />
+      <object3D ref={keyTargetRef} position={KEY_TARGET} />
 
-      {/* Rim: cool moonlight + snow glow through the window, opposite the lamp */}
+      {/* Faint visible volumetric cone standing in for true god-rays (out of scope per CLAUDE.md §3) */}
+      <mesh position={cone.midpoint} quaternion={cone.quaternion} raycast={() => null}>
+        <coneGeometry args={[0.14, cone.length, 20, 1, true]} />
+        <meshBasicMaterial
+          color="#ffcf9a"
+          transparent
+          opacity={keyIntensity * 0.07}
+          depthWrite={false}
+          side={DoubleSide}
+        />
+      </mesh>
+
+      {/* Rim: phosphor-green, from behind/right, fades up as the PC arrives */}
       <pointLight
-        position={[RIGHT_WALL_X - 0.2, WINDOW_CENTER_Y, WINDOW_CENTER_Z]}
-        intensity={0.5}
-        distance={2.4}
-        decay={1.3}
-        color="#6fa0d9"
+        position={RIM_POSITION}
+        intensity={rimIntensity * 0.45}
+        distance={1.8}
+        decay={1.6}
+        color={theme.accent}
       />
 
-      {/* Fill: warm string lights along the back wall */}
-      <pointLight position={[-0.8, CEILING_Y - 0.25, BACK_WALL_Z + 0.1]} intensity={0.7} distance={2} decay={1.4} color="#ffcf8a" />
-      <pointLight position={[0.6, CEILING_Y - 0.25, BACK_WALL_Z + 0.1]} intensity={0.6} distance={2} decay={1.4} color="#ffcf8a" />
+      {/* Kicker: dim cool-white from the left, separates the CRT from the black */}
+      <pointLight position={KICKER_POSITION} intensity={0.22} distance={1.8} decay={1.6} color="#bcd4e0" />
 
-      <hemisphereLight args={['#4a6478', '#1c2820', 1.0]} />
-      <ambientLight intensity={0.4} />
-      {/* Faint neutral fill from the camera side so no surface reads pure black */}
-      <pointLight position={[0.5, 0.5, 1.0]} intensity={0.35} distance={2.1} decay={1.6} color="#cfe0d8" />
-      {/* Extra warm wash so the pegboard, schematic and shelf read in silhouette — never an
-          empty dark band across the top of frame (CLAUDE.md §3 revision). */}
-      <pointLight position={[-0.1, 0.85, -0.3]} intensity={1.2} distance={2.2} decay={1.2} color="#c9a877" />
-      <pointLight position={[0.3, 1.15, -0.35]} intensity={1.0} distance={2} decay={1.2} color="#8fa89a" />
+      {/* Nothing on the PC itself should fall to pure black — only the void around it is */}
+      <ambientLight intensity={0.035} />
     </>
   );
 }

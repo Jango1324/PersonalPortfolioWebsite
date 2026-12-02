@@ -5,14 +5,16 @@ If a request conflicts with this file, ask before deviating.
 
 ## 1. Concept
 
-The whole site is a single **late-90s beige PC setup** — mid-tower case, 15" CRT monitor, beige
-keyboard, ball mouse — sitting on a desk in a dim room, rendered in real 3D. It represents
-Zhangir as both a **developer** and an **electrical engineer**. The visitor chooses how to explore:
+The whole site is a single **late-90s beige PC** — mid-tower case, 15" CRT monitor, beige
+keyboard, ball mouse — **floating as one composition in a black cinematic void**, rendered in
+real 3D. No desk, no room: the PC is lit by a spotlight on a dark reflective stage, like a product
+hero shot. It represents Zhangir as both a **developer** and an **electrical engineer**. The
+visitor chooses how to explore:
 
 | Action on landing | Path | Shows |
 |---|---|---|
-| **"Power on"** (press the tower's power button) | Developer mode | HDD LED flickers, fan spins up, the CRT warms up (a white dot expands into a full raster), boot/POST sequence plays on the CRT, camera dollies into the CRT, cross-fade to a retro CRT-style **terminal**. An **8-bit portrait** of Zhangir lives in the terminal (`neofetch`). `exit` reverses the whole sequence. |
-| **"Open it up"** (click a screwdriver / the thumbscrews) | Engineering mode | Camera orbits to the tower's left side, 2–3 thumbscrews at the back spin out and drop, the side panel slides back and lifts away, revealing internals. **Each component = one hardware/engineering project.** Hover highlights + label, click opens a project panel. |
+| **"Power on"** (press the tower's power button) | Developer mode | HDD LED flickers, fan spins up, the CRT warms up (a white dot expands into a full raster), boot/POST sequence plays on the CRT, camera pushes into the CRT, cross-fade to a retro CRT-style **terminal**. An **8-bit portrait** of Zhangir lives in the terminal (`neofetch`). `exit` reverses the whole sequence. |
+| **"Open it up"** (click a screwdriver / the thumbscrews) | Engineering mode | The PC rotates in place so the tower's left side faces the camera, 2–3 thumbscrews at the back spin out and fall away into the void, the side panel floats off and fades, revealing internals. **Each component = one hardware/engineering project.** Hover highlights + label, click opens a project panel. |
 
 Visitors can switch modes at any time (terminal command `hardware`, or a "close panel / power off" button).
 
@@ -31,22 +33,24 @@ Visitors can switch modes at any time (terminal command `hardware`, or a "close 
 - Package manager: npm.
 - Dev OS: Windows. Scripts must be cross-platform (no bash-only scripts in package.json).
 
-## 3. The 3D PC
+## 3. The 3D PC — a floating hero in a void
 
-- **Asset licence rules.** Allowed: **CC0 and CC-BY 3.0/4.0 only.** Never use NC, ND, SA, "editorial", or unclear licences. Every external asset (model, texture, HDRI) gets an entry in `src/data/credits.ts` (title, author, source URL, licence, changes made) — surfaced in the README "Credits" section, a small "Credits" link on `/resume`, and a `credits` terminal command (wire the data now in Phase 2b; the command itself ships in Phase 4). Never reproduce real album art, book cover art, or brand logos/trademarks anywhere in the scene — titles go on spines/labels as plain text over original, generic designs.
-- **Build it procedurally from primitives** (rounded boxes via drei `RoundedBox`, cylinders, planes) in `src/scene/pc/` and `src/scene/room/`. CC0/CC-BY GLB models (Poly Haven, Kenney, Quaternius, Sketchfab filtered to those licences) may be used for the tower, CRT, keyboard, oscilloscope or bench PSU where procedural geometry would be disproportionately fiddly — prefer models with good topology and PBR textures, check each licence on its own page, record the credit per the rule above, optimize with gltf-transform (meshopt, textures ≤ 1024 px, KTX2/WebP), keep each file under 400 KB. A GLB tower's side panel, thumbscrews, power button, LEDs and internals must come in as (or be split into) separate named meshes, since they animate in Phase 6 — a monolithic single-mesh tower can't be used even under an allowed licence; if a downloaded tower can't be split cleanly, keep the procedural tower and upgrade its quality instead. Where no suitable match exists, build that part procedurally and say so rather than reaching for a disallowed model. Everything else stays procedural, every component its own mesh/group with a name.
-- **Scale: 1 scene unit = 1 real metre.** Tower ~0.20 × 0.45 × 0.45 m, CRT ~0.38 m wide, keyboard ~0.46 m wide, room ~3.6 × 3.0 m with a 2.5 m ceiling — every prop at true size, so the room reads as an actual dorm, not a diorama. Don't drift from this convention — it's what makes new props slot in at the right size without re-deriving one.
-- Look: **late-90s beige desktop setup** — mid-tower case, 15" CRT monitor, beige keyboard, ball mouse, built to a premium bar since the PC is the hero. Beige plastic `#D9CFB8` with a slight yellowing gradient and subtle generated-noise wear in the roughness map (roughness ~0.6) — never flat or uniform; add grime in seams (AO + roughness variation) and a couple of scuffs. Black plastic for instrument bezels/cases, brushed metal for screws and knobs, PCB green `#1F6F4A` with gold pads, copper for coils and windings. Use clearcoat or a dim `<Environment>` preset (or a small HDRI) so beige plastic and CRT glass catch real reflections instead of reading flat.
-  - **Tower**: beige mid-tower, front bezel with power button + HDD LED (flickers on `poweringOn`) + reset button, 5.25" bay covers (CD-ROM with a tray seam, floppy drive with its own eject button), vent grille, screws and panel seams, an embossed generic badge (original design, e.g. "ZH-486" — never a real brand), back I/O with cables actually plugged in. A removable **side panel** and **2–3 thumbscrews** at the back stay separate named meshes (Phase 6 unscrews them). Internals modelled now (not interactive until Phase 6, hidden behind the closed panel): motherboard, PSU, RAM sticks, CPU heatsink + fan, sound card + internal speaker, GPU, HDD, IDE ribbon cables.
-  - **CRT monitor**: ~15" beige CRT with curved, slightly bulging glass (a subtle environment reflection + light clearcoat), a thick rounded bezel, a deep tapered back with vent slots, control buttons + knobs under the screen, a tilt/swivel stand, a VGA cable and power cable actually running behind the desk, and a **webcam clipped on top** (visible from the start, small idle servo pan) — this is the Pedestrian Detection project's camera, not a separate desk prop.
-  - **Keyboard + mouse**: beige keyboard (~0.46 m wide) with sculpted keycap legends (a canvas/atlas texture, not blank caps), function row, numpad, LED indicators, and a coiled cable; a beige ball mouse with its own cable, resting on a mousepad.
-  - A badge/stickers nod (e.g. "UBC EE", a pixel lightning bolt, an "ESP32 inside" parody badge) and a sticky note reading "TODO: get co-op" go somewhere on the case — pick a spot that reads at the hero camera angle.
-- Scene: **Zhangir's dorm room at UBC Okanagan, night, December** — the workbench (with its pegboard + shelf above it, unchanged from before) sits in the corner against two walls, and the room is built around it. Off-white painted walls with baseboards, a laminate floor with a rug, a ceiling with a switched-off light fixture, a door with a poster on it. A window on the side wall: dark blue night sky, slowly falling snow (instanced particles, outside the glass only), distant campus lights and dark Okanagan hill silhouettes, a touch of frost at the glass edges, a radiator underneath, curtains partly open. A bed corner (just the edge in frame) with a rumpled blanket, *Designing Data-Intensive Applications* lying open on it, and headphones. A low bookshelf with spines as plain text over original generic designs — no real cover art — titled *The Art of Electronics*, *Competitive Programmer's Handbook*, *Designing Data-Intensive Applications*, plus a circuits text and a DSA text. A record corner: a turntable (the record spins slowly while `soundOn`, generic label) beside a crate of vinyl, spines lettered with real title/artist text over **original abstract sleeve art** (never real album art) — hover shows "Now spinning: `<title>` — `<artist>`". Plain lime-green soda cans, no logos (2–3 on the desk, a few crushed near the bin) — hover: "fuel". Warm 2200K string lights (instanced bulbs) run along the wall above the desk/bed, backed by 2–3 weak warm point lights for their glow. Fog fades only the room's far corners — nothing important reads pure black (see §3.5 for the full lighting recipe).
-  - **Instruments** (the stars — each glows/animates, idle only, all disabled under `prefers-reduced-motion`), arranged to the PC's right, fully in frame, never stacked in front of each other: an oscilloscope (dark grey/blue body, real knob rows, BNC inputs with probe cables running to the breadboard, bright phosphor-green animated waveform — sine + square on CH1/CH2 — with a visible graticule and readable "CH1 5V"/"CH2 2V" labels, screen facing the camera tilted at most ~10°) sitting beside or above a bench PSU (~0.25 × 0.13 × 0.30 m, black/grey case, flickering 7-segment-style V/A readouts that don't tint the case), a digital multimeter with an LCD reading and draped leads, and a soldering station (iron in its coil stand, glowing tip, thin smoke wisp, brass tip cleaner) on the bench's back-left.
-  - **Easter-egg props** (hoverable, one-line jokes, nod to Zhangir's projects): a JPod prototype breadboard (ESP32 + glowing mini TFT + rotary encoder) front-left, a 3D-printed turbine/engine model and a robot wheel + intake with a UAE flag sticker on the shelf, a dark ceramic mug printed "it works on my machine" (small, kept out of the foreground), and scattered loose parts (resistors, M3 screws, a solder spool, a tape reel, a spudger, cable ties) — instance the repeated small ones, and don't let them clutter the foreground.
-  - Performance budget: < 300k triangles total, < 200 draw calls (merge static room geometry, instance books/vinyl/bulbs/cans/snow/screws/resistors), textures ≤ 1024 px (KTX2 where available), total 3D assets < 4 MB, ≥ 55 fps on a mid laptop at DPR 1.5, first frame interactive < 3 s. Load room details progressively — desk first, room second — so the loader isn't blocked on the far corners. `?debug` shows a live draw-call/triangle counter (r3f-perf or similar) alongside the free camera.
-- Camera: on first load, a wide establishing shot from near the doorway at eye height (~1.6 m) showing the room, window snow and desk, then a smooth 4–5 s ease-in-out dolly/crane (slight arc, no motion-sickness-inducing moves) into the hero desk framing; the overlay headline/buttons fade in only once the camera arrives. Skippable by click, any key, or scroll; plays once per session (`sessionStorage`, wrapped in try/catch); skipped entirely under `prefers-reduced-motion`; `?intro` forces a replay for testing. After the intro (or immediately, on repeat visits), the rig is the fixed cinematic shot with gentle mouse parallax on landing (±2° max); `?debug` swaps in free OrbitControls and logs camera position/target so framing can be hand-tuned. Limited OrbitControls (clamped angles, no zoom-through) only in engineering mode.
-- Overlay: no bright prop or glow sits directly behind the headline/subtitle — keep the left scrim strong enough that busy scene content never fights with the text for attention.
+- **Asset licence rules.** Allowed: **CC0 and CC-BY 3.0/4.0 only.** Never use NC, ND, SA, "editorial", or unclear licences. Every external asset (model, texture, HDRI) gets an entry in `src/data/credits.ts` (title, author, source URL, licence, changes made) — surfaced in the README "Credits" section, a small "Credits" link on `/resume`, and a `credits` terminal command (wire the data now; the command itself ships in Phase 4). Never reproduce real album art, book cover art, or brand logos/trademarks anywhere in the scene.
+- **Build it procedurally from primitives** (rounded boxes via drei `RoundedBox`, cylinders, planes) in `src/scene/pc/`. Now that the room is gone, the hero's triangle budget is far more generous (~200k tris) — CC0/CC-BY GLB models (Poly Haven, Kenney, Quaternius, Sketchfab filtered to those licences) may still be used for the CRT, keyboard or mouse where a good one exists and procedural geometry would be disproportionately fiddly; check each licence on its own page, record the credit per the rule above, optimize with gltf-transform (meshopt, textures ≤ 2048 px, KTX2/WebP). The **tower stays procedural** regardless — its side panel, thumbscrews, power button, LEDs and internals must be separate named meshes, since they animate in Phase 6, and a monolithic downloaded mesh can't be used even under an allowed licence. Where no suitable match exists for the CRT/keyboard/mouse, build that part procedurally and say so rather than reaching for a disallowed model. Everything else stays procedural, every component its own mesh/group with a name.
+- **Scale: 1 scene unit = 1 real metre.** Tower ~0.20 × 0.45 × 0.45 m, CRT ~0.38 m wide, keyboard ~0.46 m wide — real-world size, carried over unchanged from the desk era. The void itself has no fixed scale constraint beyond that: it's an infinite black stage with a reflective floor directly under the PC, not a room to size against. Don't drift from the PC's own real-world dimensions — it's what makes any future part slot in at the right size without re-deriving one.
+- **The hero composition.** One floating arrangement: the CRT beside the tower, the keyboard in front, the mouse resting on a small pad — composed as a single unit, not scattered props. It must look **premium under a spotlight**, because it's the only thing on screen. Beige plastic `#D9CFB8` with a slight yellowing gradient and subtle generated-noise wear in the roughness map (roughness ~0.6) — never flat or uniform; add grime in seams (AO + roughness variation) and 1–2 scuffs. Brushed metal for screws and knobs, PCB green `#1F6F4A` with gold pads, copper for coils and windings. CRT glass gets a clearcoat plus an environment reflection so it doesn't read flat against the black.
+  - **Tower**: beige mid-tower, front bezel with power button + HDD LED (flickers on `poweringOn`) + reset button, 5.25" bay covers (CD-ROM with a tray seam, floppy drive with its own eject button), vent grille, screws and panel seams, an embossed generic badge (original design, e.g. "ZH-486" — never a real brand), back I/O with cables running to the CRT and keyboard. A removable **side panel** and **2–3 thumbscrews** at the back stay separate named meshes (Phase 6 pops them into the void). Internals modelled now (not interactive until Phase 6, hidden behind the closed panel): motherboard, PSU, RAM sticks, CPU heatsink + fan, sound card + internal speaker, GPU, HDD, IDE ribbon cables.
+  - **CRT monitor**: ~15" beige CRT with curved, bulging glass (environment reflection + clearcoat), a thick rounded bezel, a deep tapered back with vent slots, control buttons + knobs under the screen, a tilt/swivel stand, and a **webcam clipped on top** (visible from the start, small idle servo pan) — this is the Pedestrian Detection project's camera.
+  - **Keyboard + mouse**: beige keyboard (~0.46 m wide) with sculpted keycap legends (a canvas/atlas texture, not blank caps), function row, numpad, LED indicators, and a coiled cable; a beige ball mouse with its own cable, resting on a small pad.
+  - A badge/stickers nod (e.g. "UBC EE", a pixel lightning bolt, an "ESP32 inside" parody badge) goes somewhere on the case — pick a spot that reads at the hero camera angle. No sticky note or desk-dependent prop — nothing sits beside the PC in the void.
+  - Hero budget: up to ~200k triangles, textures ≤ 2048 px for the CRT/tower, total 3D assets < 4 MB.
+- **The void.** Pure black background `#050605` (slightly lifted off pure black), no visible horizon. A glossy floor directly under the PC: drei `MeshReflectorMaterial`, blurred and dim, with a radial alpha fade so it melts into black within ~1.5 m of the PC — never a visible floor edge. A soft `ContactShadows` blob under the PC that sharpens as it nears the floor (entrance) and stays crisp at rest. A few slow dust motes drifting through the key light's beam (instanced, subtle, off entirely under `prefers-reduced-motion`).
+- **Cinematic lighting** (see §3.5 for the full token/colour recipe): a warm ~3200K hard spotlight from above/front-left with a faint visible volumetric cone (a soft transparent cone mesh — true volumetric god-rays are out of scope), a phosphor-green (`--accent`, `#39FF88`) rim light from behind/right outlining the silhouette, and a dim cool-white kicker from the left separating the CRT from the black. Postprocessing (via the already-installed `@react-three/postprocessing`): ACES (or AgX, if available) tone mapping on the `Canvas`, gentle bloom on LEDs/screen-glow/rim highlight, vignette, very subtle film grain. No heavy depth of field.
+- **Entrance — "float down & settle"** (reworks `IntroCamera.ts`, reusing its skip/session/fallback/StrictMode-safe skeleton; see the lesson in §10/memory about the StrictMode "already started" guard — don't reintroduce it): total black → the spotlight flickers on (2 quick flickers, then steady) over ~0.4 s → the PC group itself (not primarily the camera) descends from above the frame over ~2.8 s, ease-in-out, with a slow quarter-turn ending at the ¾ hero angle, a tiny overshoot, then settles into its hover position. The rim light fades up as it arrives; the contact shadow grows and sharpens as it approaches the floor. The overlay headline/buttons fade in only once it settles. Same rules as before: skippable by click/key/scroll, once per session (`sessionStorage`, try/catch), `?intro` forces a replay, `prefers-reduced-motion` → appears already settled with no motion at all.
+- **Idle** (once settled): a hover bob (±1 cm, ~4 s period) and a slow yaw sway of a few degrees on the PC group; it tilts slightly toward the cursor (max ~4°, damped — no dragging, always framed). The power LED pulses; the CRT stays dark until `poweringOn`. `?debug` swaps in free OrbitControls (clamped, no zoom-through) and logs camera position/target so framing can be hand-tuned; the idle motions pause while `?debug`'s OrbitControls are in use.
+- **Transition stubs** (full animation lands in Phases 3 & 6 — this phase only wires the state and no-ops the GSAP timeline entry points): "Power on" → CRT warm-up → boot on CRT → camera push into the screen → DOM terminal. "Open it up" → PC rotates so the tower's left side faces the camera → thumbscrews pop out and fall into the void → side panel floats away and fades → internals light up.
+- **Layout**: desktop — headline/buttons occupy the left third, PC composed centre-right. Mobile — PC upper half, text + buttons below. No bright highlight sits directly behind the text on either breakpoint.
+- **Performance budget**: < 120 draw calls, ≥ 60 fps at DPR 1.5, first frame interactive < 3 s. `?debug` shows a live draw-call/triangle counter (r3f-perf or similar) alongside the free camera.
 - Components inside (each a named group with a hitbox):
 
 | Component mesh | Project | Idle detail |
@@ -102,26 +106,27 @@ Interaction: hover → outline (drei `Outlines` or emissive bump) + floating lab
 - **Off by default**, with a speaker toggle in the corner. Remember the choice in localStorage, wrapped in try/catch.
 - Keep each file < 100 KB, preferably synthesized with WebAudio where possible.
 
-**Lighting recipe (dorm room, §3):**
-- **Key**: the warm 2700K articulated desk lamp, lighting the PC.
-- **Fill**: the warm 2200K string lights along the wall — soft, low-intensity, filling shadows the key doesn't reach.
-- **Rim**: cool moonlight + snow-glow bouncing in through the window, from the side opposite the lamp.
-- **Accent**: the instruments' own screens (scope waveform, PSU digits, CRT glow once powered) contribute small coloured point lights, same as before.
-- Ground everything with baked AO / contact shadows under furniture, plus a dim `<Environment>` preset for ambient reflections. The room must read clearly as a room, but stay moody — nothing important (the PC, the instruments, a prop being hovered) ever falls to pure black, even where the four-light recipe above doesn't naturally reach it.
+**Lighting recipe (the void, §3):**
+- **Key**: a warm ~3200K hard spotlight from above/front-left, with a faint visible volumetric cone — the PC's main light and the thing that flickers on at the start of the entrance.
+- **Rim**: a phosphor-green (`--accent`, `#39FF88`) light from behind/right, outlining the PC's silhouette against the black. Fades up as the PC arrives during the entrance.
+- **Kicker**: a dim cool-white light from the left, just enough to separate the CRT's beige plastic from the void behind it.
+- **Accent**: the PC's own lights (power LED pulse, CRT glow once powered) contribute small coloured point lights, same as before.
+- Ground the PC with the `ContactShadows` blob under it, plus a dim `<Environment>` preset (or small HDRI) for ambient reflections on plastic/glass. Nothing on the PC itself ever falls to pure black — only the void around it is pure black.
 
 ## 4. State machine (zustand, `src/state/store.ts`)
 
 ```
 mode: 'loading' | 'idle' | 'poweringOn' | 'booting' | 'terminal'
-    | 'orbiting' | 'unscrewing' | 'teardown' | 'focus'
+    | 'rotating' | 'unscrewing' | 'teardown' | 'focus'
 focusedPart: PartId | null
 soundOn: boolean   // default false
 ```
-`orbiting` replaces the old laptop-flip step: the camera moves to the tower's left side instead
-of the whole object flipping over. Transitions are only triggered through store actions
-(`powerOn()`, `openUp()`, `focusPart(id)`, `back()`, `reset()`), and each action plays/reverses
-its GSAP timeline. Never drive mode from inside components ad hoc. Ignore input while a
-transition is running.
+`rotating` (renamed from `orbiting`) is the "Open it up" step: the floating PC itself turns in
+place so the tower's left side faces the camera, rather than the camera orbiting around a fixed
+object — matching the void composition, where the PC is the thing that moves, not the camera.
+Transitions are only triggered through store actions (`powerOn()`, `openUp()`, `focusPart(id)`,
+`back()`, `reset()`), and each action plays/reverses its GSAP timeline. Never drive mode from
+inside components ad hoc. Ignore input while a transition is running.
 
 ## 5. Developer mode — the terminal
 
@@ -184,7 +189,7 @@ Project media goes in `public/projects/<slug>/` (photos, short muted looping MP4
 - SEO: titles/meta/OG image per route; `/resume` is the indexed content.
 - No console errors. `npm run build` and `npm run lint` must pass before any commit.
 - **Asset licensing**: only CC0 / CC-BY 3.0 / CC-BY 4.0 external assets, ever — no NC/ND/SA/editorial/unclear licences. Every one gets a `src/data/credits.ts` entry (title, author, source URL, licence, changes made), surfaced in the README "Credits" section and a "Credits" link on `/resume`; the data is wired in Phase 2b even though the `credits` terminal command itself ships in Phase 4. No real album art, book covers, or brand logos/trademarks anywhere in the scene.
-- **Intro camera shot** (first load only): wide establishing shot → 4–5s eased dolly into the hero desk framing, overlay fades in on arrival. Skippable (click/key/scroll), once per session (`sessionStorage`, try/catch), off entirely under `prefers-reduced-motion`, replayable via `?intro`.
+- **Entrance animation** (first load only): total black → spotlight flickers on → the PC descends from above and settles into its hover position over ~2.8s with a quarter-turn, overlay fades in on arrival (§3 "Entrance"). Skippable (click/key/scroll), once per session (`sessionStorage`, try/catch), off entirely under `prefers-reduced-motion` (appears already settled), replayable via `?intro`.
 
 ## 9. Repo layout
 
@@ -192,14 +197,12 @@ Project media goes in `public/projects/<slug>/` (photos, short muted looping MP4
 src/
   app/            App.tsx, routes, layout, overlay UI (buttons, mode switch, sound toggle, skip link)
   state/          store.ts
-  data/           profile.ts, projects.ts, experience.ts, skills.ts, credits.ts, records.ts, books.ts
-  scene/          Scene.tsx, Desk.tsx, Lighting.tsx, CameraRig.tsx, IntroCamera.ts
-    pc/           Tower.tsx, SidePanel.tsx, Thumbscrews.tsx, CRT.tsx, Keyboard.tsx, Mouse.tsx,
-                  Webcam.tsx, constants.ts
+  data/           profile.ts, projects.ts, experience.ts, skills.ts, credits.ts
+  scene/          Scene.tsx, Void.tsx, Lighting.tsx, CameraRig.tsx, IntroCamera.ts
+    pc/           PC.tsx, Tower.tsx, SidePanel.tsx, Thumbscrews.tsx, CRT.tsx, Keyboard.tsx,
+                  Mouse.tsx, Webcam.tsx, constants.ts
     parts/        SoundCard.tsx, HeatsinkFan.tsx, Motherboard.tsx, Psu.tsx, Ram.tsx, Hdd.tsx,
                   CdromDrive.tsx, FloppyDrive.tsx, Gpu.tsx, RibbonCables.tsx, Hotspot.tsx
-    room/         Walls.tsx, Floor.tsx, Ceiling.tsx, Door.tsx, Window.tsx, Snow.tsx, Bed.tsx,
-                  Bookshelf.tsx, RecordCorner.tsx, SodaCans.tsx, StringLights.tsx
     timelines/    powerOn.ts, openUp.ts, focus.ts
   terminal/       Terminal.tsx, commands/*.ts, themes.ts, Avatar.tsx, BootScreen.tsx
   panels/         ProjectPanel.tsx

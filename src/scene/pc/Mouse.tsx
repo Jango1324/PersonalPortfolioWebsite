@@ -9,8 +9,8 @@ export default function Mouse({ position }: { position: [number, number, number]
         <sphereGeometry args={[MOUSE_WIDTH / 2, 16, 12]} />
         <meshStandardMaterial color={theme.pcPlastic} roughness={0.5} metalness={0.03} />
       </mesh>
-      {/* cable */}
-      <mesh position={[0, 0.004, MOUSE_LENGTH / 2]} rotation-x={Math.PI / 2} castShadow>
+      {/* cable — thin enough a cast shadow never reads (CLAUDE.md §3 perf budget) */}
+      <mesh position={[0, 0.004, MOUSE_LENGTH / 2]} rotation-x={Math.PI / 2}>
         <cylinderGeometry args={[0.002, 0.002, 0.04, 6]} />
         <meshStandardMaterial color="#2a2a2a" roughness={0.6} />
       </mesh>

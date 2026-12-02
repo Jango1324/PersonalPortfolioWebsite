@@ -55,6 +55,7 @@ function drawStickers(ctx: CanvasRenderingContext2D) {
  */
 export default function Tower() {
   const hddLedRef = useRef<Mesh>(null);
+  const powerLedRef = useRef<Mesh>(null);
   const noise = useRoughnessNoiseTexture();
   const stickerTexture = useAnimatedCanvasTexture(160, 48, drawStickers, { animate: false });
   // The internals sit fully invisible behind the closed side panel until Phase 6 unscrews
@@ -63,11 +64,17 @@ export default function Tower() {
   const panelOff = useAppStore((s) => s.mode === 'unscrewing' || s.mode === 'teardown' || s.mode === 'focus');
 
   useFrame(({ clock }) => {
-    if (!hddLedRef.current) return;
-    const mat = hddLedRef.current.material as MeshStandardMaterial;
-    // Idle flicker, standing in for real disk activity until Phase 3 wires poweringOn.
     const t = clock.getElapsedTime();
-    mat.emissiveIntensity = Math.random() < 0.04 ? 1.2 : 0.3 + 0.1 * Math.sin(t * 2);
+    if (hddLedRef.current) {
+      const mat = hddLedRef.current.material as MeshStandardMaterial;
+      // Idle flicker, standing in for real disk activity until Phase 3 wires poweringOn.
+      mat.emissiveIntensity = Math.random() < 0.04 ? 1.2 : 0.3 + 0.1 * Math.sin(t * 2);
+    }
+    if (powerLedRef.current) {
+      const mat = powerLedRef.current.material as MeshStandardMaterial;
+      // Slow idle pulse — CLAUDE.md §3 "Idle: the power LED pulses".
+      mat.emissiveIntensity = 0.5 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.4));
+    }
   });
 
   return (
@@ -124,8 +131,8 @@ export default function Tower() {
           <boxGeometry args={[0.006, 0.0025, 0.002]} />
           <meshStandardMaterial color={theme.danger} emissive={theme.danger} emissiveIntensity={0.4} toneMapped={false} />
         </mesh>
-        {/* Power LED */}
-        <mesh position={[0.03, 0.07, 0]}>
+        {/* Power LED — pulses gently while idle */}
+        <mesh ref={powerLedRef} position={[0.03, 0.07, 0]}>
           <boxGeometry args={[0.006, 0.0025, 0.002]} />
           <meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.7} toneMapped={false} />
         </mesh>

@@ -73,7 +73,7 @@ export default function ResumePage() {
   return (
     <main className={styles.page}>
       <Link to="/" className={styles.backLink}>
-        &larr; Back to the laptop
+        &larr; Back to the PC
       </Link>
 
       <header className={styles.header}>

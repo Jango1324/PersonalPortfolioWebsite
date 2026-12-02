@@ -1,0 +1,148 @@
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Instance, Instances, RoundedBox } from '@react-three/drei';
+import type { Mesh, MeshStandardMaterial } from 'three';
+import { theme } from '../../app/theme';
+import { useRoughnessNoiseTexture } from '../pcMaterials';
+import { useAnimatedCanvasTexture } from '../canvasTexture';
+import Motherboard from '../parts/Motherboard';
+import Psu from '../parts/Psu';
+import Ram from '../parts/Ram';
+import HeatsinkFan from '../parts/HeatsinkFan';
+import SoundCard from '../parts/SoundCard';
+import Hdd from '../parts/Hdd';
+import CdromDrive from '../parts/CdromDrive';
+import FloppyDrive from '../parts/FloppyDrive';
+import Gpu from '../parts/Gpu';
+import RibbonCables from '../parts/RibbonCables';
+import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS } from './constants';
+
+const VENT_ROWS = 6;
+const VENT_COLS = 3;
+const vents: [number, number][] = [];
+for (let r = 0; r < VENT_ROWS; r++) {
+  for (let c = 0; c < VENT_COLS; c++) {
+    vents.push([-0.03 + c * 0.018, 0.1 + r * 0.018]);
+  }
+}
+
+/** "UBC EE" + lightning bolt + "ESP32 INSIDE" baked into one texture — one draw call instead of three Text meshes. */
+function drawStickers(ctx: CanvasRenderingContext2D) {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  ctx.fillStyle = '#0e140f';
+  ctx.fillRect(0, 0, w, h);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = theme.accent;
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('UBC EE', w * 0.22, h / 2);
+  ctx.fillStyle = theme.warn;
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText('⚡', w * 0.5, h / 2);
+  ctx.fillStyle = theme.muted;
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('ESP32', w * 0.78, h / 2 - 8);
+  ctx.fillText('INSIDE', w * 0.78, h / 2 + 8);
+}
+
+/**
+ * Beige mid-tower case: front bezel with power/reset buttons, HDD LED (flickers
+ * on `poweringOn` — wired up in a later phase, idle-blinks for now), 5.25"
+ * drive bays, and a vent grille. The side panel and thumbscrews are separate
+ * named components (Phase 6 unscrews them) — see SidePanel.tsx / Thumbscrews.tsx.
+ */
+export default function Tower() {
+  const hddLedRef = useRef<Mesh>(null);
+  const noise = useRoughnessNoiseTexture();
+  const stickerTexture = useAnimatedCanvasTexture(160, 48, drawStickers, { animate: false });
+
+  useFrame(({ clock }) => {
+    if (!hddLedRef.current) return;
+    const mat = hddLedRef.current.material as MeshStandardMaterial;
+    // Idle flicker, standing in for real disk activity until Phase 3 wires poweringOn.
+    const t = clock.getElapsedTime();
+    mat.emissiveIntensity = Math.random() < 0.04 ? 1.2 : 0.3 + 0.1 * Math.sin(t * 2);
+  });
+
+  return (
+    <group name="tower">
+      <RoundedBox
+        args={[TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH]}
+        radius={TOWER_CORNER_RADIUS}
+        smoothness={4}
+        position={[0, TOWER_HEIGHT / 2, 0]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.05} />
+      </RoundedBox>
+
+      {/* Front bezel, a hair proud of the case front */}
+      <group position={[0, 0, TOWER_DEPTH / 2 + 0.0005]}>
+        {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) */}
+        <mesh position={[0, TOWER_HEIGHT - 0.09, 0]} castShadow>
+          <boxGeometry args={[TOWER_WIDTH - 0.03, 0.045, 0.002]} />
+          <meshStandardMaterial color="#141414" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, TOWER_HEIGHT - 0.09, 0.0015]}>
+          <boxGeometry args={[TOWER_WIDTH - 0.045, 0.004, 0.0015]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
+        </mesh>
+        <mesh position={[0, TOWER_HEIGHT - 0.145, 0]} castShadow>
+          <boxGeometry args={[TOWER_WIDTH - 0.03, 0.03, 0.002]} />
+          <meshStandardMaterial color="#141414" roughness={0.5} />
+        </mesh>
+
+        {/* Vent grille, lower front */}
+        <Instances limit={vents.length}>
+          <circleGeometry args={[0.003, 8]} />
+          <meshStandardMaterial color="#0a0a0a" roughness={0.4} />
+          {vents.map(([x, y], i) => (
+            <Instance key={i} position={[x, y, 0]} />
+          ))}
+        </Instances>
+
+        {/* Power button */}
+        <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2} castShadow>
+          <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
+        </mesh>
+        {/* Reset button, smaller, beside it */}
+        <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2} castShadow>
+          <cylinderGeometry args={[0.005, 0.005, 0.005, 16]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
+        </mesh>
+        {/* HDD activity LED */}
+        <mesh ref={hddLedRef} position={[0.015, 0.07, 0]}>
+          <boxGeometry args={[0.006, 0.0025, 0.002]} />
+          <meshStandardMaterial color={theme.danger} emissive={theme.danger} emissiveIntensity={0.4} toneMapped={false} />
+        </mesh>
+        {/* Power LED */}
+        <mesh position={[0.03, 0.07, 0]}>
+          <boxGeometry args={[0.006, 0.0025, 0.002]} />
+          <meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.7} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* Stickers, below the drive bays: "UBC EE", a lightning bolt, "ESP32 inside" —
+          baked into one canvas texture instead of a plane + 3 separate Text draws. */}
+      <mesh position={[0, 0.2, TOWER_DEPTH / 2 + 0.0006]}>
+        <planeGeometry args={[0.09, 0.028]} />
+        <meshStandardMaterial map={stickerTexture} roughness={0.8} />
+      </mesh>
+
+      {/* Internals — modelled now, hidden behind the closed side panel until Phase 6 unscrews it */}
+      <Motherboard position={[-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0]} />
+      <Ram position={[-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05]} />
+      <HeatsinkFan position={[-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02]} />
+      <SoundCard position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06]} />
+      <Gpu position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08]} />
+      <Psu position={[0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1]} />
+      <Hdd position={[0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12]} />
+      <CdromDrive position={[0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1]} />
+      <FloppyDrive position={[0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1]} />
+      <RibbonCables position={[-0.02, TOWER_HEIGHT * 0.6, 0.02]} />
+    </group>
+  );
+}

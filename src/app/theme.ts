@@ -7,8 +7,9 @@ export const theme = {
   accent: '#39FF88',
   warn: '#FFB000',
   danger: '#FF5C5C',
-  laptopPlastic: '#D9CFB8',
-  laptopPlasticDark: '#C7BB9E',
+  pcPlastic: '#D9CFB8',
+  pcPlasticDark: '#C7BB9E',
+  pcbGreen: '#1F6F4A',
 } as const;
 
 export type ThemeToken = keyof typeof theme;

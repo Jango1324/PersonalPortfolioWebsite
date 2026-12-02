@@ -1,7 +1,7 @@
 {
   "name": "personalportfoliowebsite",
   "version": "1.0.0",
-  "description": "An interactive old-laptop portfolio for Zhangir Meirbek.",
+  "description": "An interactive retro-PC portfolio for Zhangir Meirbek.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -32,6 +32,7 @@
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "gsap": "^3.15.1",
+    "r3f-perf": "^7.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

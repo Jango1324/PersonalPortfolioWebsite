@@ -7,33 +7,44 @@ import type { PartId } from '../../data/types';
 import { useAppStore } from '../../state/store';
 import { theme } from '../../app/theme';
 import DimGroup from './DimGroup';
+import styles from './Hotspot.module.css';
 
 const LIFT_SCALE = 1.06;
 const LIFT_EASE = 0.18;
 const CALLOUT_OFFSET: [number, number, number] = [0, 0.09, 0.03];
+/** Project parts get an off-white leader line (clickable); non-project parts a more muted one
+ * (informational only) — CLAUDE.md §3 "Open it up path" (Phase 2g). */
+const LEADER_COLOR_PROJECT = theme.headline;
+const LEADER_COLOR_DEVICE = theme.muted;
 
 interface HotspotProps {
   id: PartId;
   position: [number, number, number];
-  /** Small-caps name shown in the CAD callout, e.g. "MOTHERBOARD". */
-  componentName: string;
-  /** The project it maps to, e.g. "UAE National Robotics Team". */
-  projectTitle: string;
-  /** Only responds to hover/click once the teardown view has fully settled — CLAUDE.md §3. */
+  /** Unix-style device path shown in the terminal callout, e.g. "/dev/motherboard". */
+  devicePath: string;
+  /** The project it maps to, e.g. "UAE National Robotics Team". Omit for non-project set
+   * dressing — those parts hover (for the one-line device readout) but never open a panel. */
+  projectTitle?: string;
+  /** One-line description for a non-project part, e.g. "ide hard disk". Ignored when
+   * `projectTitle` is set. */
+  deviceLabel?: string;
+  /** Only responds to hover once the teardown view has fully settled — CLAUDE.md §3. */
   enabled: boolean;
   children: ReactNode;
 }
 
 /**
- * Wraps one exploded project part — CLAUDE.md §3 "Open it up path": nothing
- * is labelled by default. Hovering lifts the part slightly, gives it a thin
- * warm outline, dims every other part to ~40% (via the shared `hoveredPart`
- * store field other `DimGroup`-wrapped parts read), and shows one CAD
- * callout with a leader line (component name, project title, "click to
- * open"). Click opens the project panel. Touch: first tap hovers, a second
- * tap on the same part opens it.
+ * Wraps one exploded part — CLAUDE.md §3 "Open it up path": nothing is
+ * labelled by default. Hovering lifts the part slightly, gives it a thin
+ * outline, dims every other part to ~40% (via the shared `hoveredPart`
+ * store field other `Hotspot`/`DimGroup`-wrapped parts read), and shows one
+ * terminal-style callout with a dashed leader line. A project part is
+ * clickable (opens the project panel) and its callout carries a project
+ * title + "[ENTER] open_" hint; a non-project part (`projectTitle` omitted)
+ * only ever hovers — one line, `deviceLabel`, no click. Touch: first tap
+ * hovers, a second tap on a clickable part opens it.
  */
-export default function Hotspot({ id, position, componentName, projectTitle, enabled, children }: HotspotProps) {
+export default function Hotspot({ id, position, devicePath, projectTitle, deviceLabel, enabled, children }: HotspotProps) {
   const hoveredPart = useAppStore((s) => s.hoveredPart);
   const setHoveredPart = useAppStore((s) => s.setHoveredPart);
   const focusPart = useAppStore((s) => s.focusPart);
@@ -79,8 +90,9 @@ export default function Hotspot({ id, position, componentName, projectTitle, ena
       setHoveredPart(id);
     }
   };
+  const clickable = enabled && projectTitle !== undefined;
   const onClick = (e: ThreeEvent<MouseEvent>) => {
-    if (!enabled) return;
+    if (!clickable) return;
     e.stopPropagation();
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
@@ -89,35 +101,37 @@ export default function Hotspot({ id, position, componentName, projectTitle, ena
     focusPart(id);
   };
 
+  const outlineColor = projectTitle !== undefined ? theme.warn : theme.muted;
+  const leaderColor = projectTitle !== undefined ? LEADER_COLOR_PROJECT : LEADER_COLOR_DEVICE;
+
   return (
     <group position={position} onPointerOver={onPointerOver} onPointerOut={onPointerOut} onPointerDown={onPointerDown} onClick={onClick}>
       <group ref={liftRef}>
         <DimGroup opacity={dimmed ? 0.4 : 1}>
           {children}
-          {isHovered && enabled && <Outlines thickness={2.5} color={theme.warn} />}
+          {isHovered && enabled && <Outlines thickness={2.5} color={outlineColor} />}
         </DimGroup>
       </group>
 
       {isHovered && enabled && (
         <group>
-          <Line points={[[0, 0, 0], CALLOUT_OFFSET]} color={theme.warn} dashed dashSize={0.006} gapSize={0.005} lineWidth={1} />
+          <Line points={[[0, 0, 0], CALLOUT_OFFSET]} color={leaderColor} dashed dashSize={0.006} gapSize={0.005} lineWidth={1} />
           <Html position={CALLOUT_OFFSET} center distanceFactor={2.4} style={{ pointerEvents: 'none' }}>
-            <div
-              style={{
-                fontFamily: 'var(--font-ui, sans-serif)',
-                background: 'rgba(5, 6, 5, 0.85)',
-                border: `1px solid ${theme.warn}`,
-                borderRadius: '3px',
-                padding: '6px 10px',
-                whiteSpace: 'nowrap',
-                textAlign: 'left',
-              }}
-            >
-              <div style={{ fontSize: '11px', letterSpacing: '0.1em', color: theme.warn, textTransform: 'uppercase' }}>
-                {componentName}
-              </div>
-              <div style={{ fontSize: '14px', color: theme.text, fontWeight: 600 }}>{projectTitle}</div>
-              <div style={{ fontSize: '10px', color: theme.muted }}>click to open</div>
+            <div className={styles.callout}>
+              {projectTitle !== undefined ? (
+                <>
+                  <div className={styles.path}>&gt; {devicePath}</div>
+                  <div className={styles.projectTitle}>{projectTitle}</div>
+                  <div className={styles.enterHint}>
+                    [ENTER] open<span className={styles.cursor} aria-hidden="true" />
+                  </div>
+                </>
+              ) : (
+                <div className={styles.path}>
+                  &gt; {devicePath}
+                  {deviceLabel !== undefined && <>&nbsp;&nbsp;<span className={styles.deviceLabel}>{deviceLabel}</span></>}
+                </div>
+              )}
             </div>
           </Html>
         </group>

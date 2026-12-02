@@ -1,7 +1,10 @@
 .page {
   position: relative;
+  height: 100vh;
   min-height: 100vh;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .sceneLayer {
@@ -10,30 +13,114 @@
   z-index: 0;
 }
 
+/* Non-negotiable recruiter escape hatch — CLAUDE.md §1: fixed, always visible, in every mode.
+   Unlike everything below it, this one never fades. Both the top and bottom edges are now a
+   full-bleed giant dot-matrix wordmark (Phase 2g), so a literal top/bottom corner would overlap
+   it at every breakpoint — vertically centred on the right edge instead, which stays clear of
+   both wordmark bands regardless of viewport size. */
+.skipLink {
+  position: fixed;
+  top: 50%;
+  right: 1rem;
+  transform: translateY(-50%);
+  z-index: 3;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: underline;
+  user-select: none;
+  /* This spot can sit over the bright PC rather than the void, unlike before — a faint pill
+     keeps it legible against either background without reintroducing a scrim behind real
+     copy (CLAUDE.md §3 "Layout"'s "no dark rectangle" rule is about the headline/buttons). */
+  background: rgba(5, 6, 5, 0.55);
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.25rem;
+}
+
+.skipLink:hover,
+.skipLink:focus-visible {
+  color: var(--accent);
+}
+
 /*
- * Centred composition — CLAUDE.md §3 "Layout": name/headline sit above the
- * PC, buttons below it, same stack on mobile and desktop. The PC itself
- * sits small/medium in the middle of the frame (handled by the 3D camera,
- * sceneConstants.ts), so the overlay just sandwiches it top and bottom
- * rather than sharing the frame side-by-side the way the old off-centre
- * layout did.
+ * Editorial poster grid — CLAUDE.md §3 "Layout" (Phase 2g): a thin rule, a giant full-width
+ * dot-matrix wordmark, another rule — repeated top and bottom around an info row / PC middle
+ * band / action row sandwiched in the centre (see .hud below). `.frameChrome` covers only the
+ * rule+wordmark blocks; it starts opaque (not the usual fade-in-on-settle) so the wordmark's own
+ * faintly-lit 6%-opacity grid is visible immediately, in sync with the PC's float-down, and only
+ * dims once idle has actually been left (`leftIdle` in Landing.tsx) — never on the pre-entrance
+ * default.
  */
+.frameChrome {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  user-select: none;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.frameChrome.dim {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frameChrome {
+    transition: none;
+  }
+}
+
+.rule {
+  flex: none;
+  height: 1px;
+  background: rgba(237, 230, 214, 0.25);
+}
+
+.wordmarkDesktop,
+.wordmarkMobile {
+  padding: 0.5rem 0;
+}
+
+.wordmarkMobile {
+  display: none;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+@media (max-width: 37.5rem) {
+  .wordmarkDesktop {
+    display: none;
+  }
+
+  .wordmarkMobile {
+    display: flex;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Info row + PC middle band + action row — the original hud fade-in timing from earlier
+   phases: invisible until the entrance settles, visible only while idle. */
 .hud {
   position: relative;
   z-index: 1;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 100vh;
-  padding: 2rem 1.5rem 2.5rem;
-  text-align: center;
   pointer-events: none;
-  /* Dragging across the 3D canvas (mouse parallax, ?debug orbit, exploded-view orbit) must
-     never leave this overlay text highlighted — it's chrome, not copy. */
   user-select: none;
-  /* Fades in only once the entrance settles, and fades back out the moment either button
-     is pressed (mode leaves 'idle') — CLAUDE.md §3 "Entrance"/"Shared facing beat". */
   opacity: 0;
   transition: opacity 0.6s ease;
 }
@@ -56,107 +143,126 @@
   }
 }
 
-/* No background/scrim behind either group — CLAUDE.md §3 "Layout" (Phase 2f): legibility
-   comes from the text/border treatment itself, not a panel over the void. */
-.topGroup {
-  display: flex;
-  flex-direction: column;
+.infoRow {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 0.6rem;
-  max-width: 30rem;
-  padding: 1.25rem 1.5rem 3rem;
-}
-
-.bottomGroup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 3rem 1.5rem 1.25rem;
-}
-
-.skipLink {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 2;
-  font-size: 0.9rem;
-  color: var(--muted);
-  text-decoration: underline;
-  user-select: none;
-}
-
-.skipLink:hover,
-.skipLink:focus-visible {
-  color: var(--accent);
-}
-
-.soundToggle {
-  position: fixed;
-  top: 1rem;
-  left: 1rem;
-  z-index: 2;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--muted);
-  border-radius: 0.3rem;
-  padding: 0.4rem 0.7rem;
-  font-size: 0.85rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.soundToggle:hover,
-.soundToggle:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* "ZHANGIR MEIRBEK" — CLAUDE.md §3.5 "Typography" (Phase 2f): small caps, letter-spaced,
-   muted off-white, no longer the phosphor-green/VT323 treatment from earlier phases. */
-.eyebrow {
+  gap: 1rem;
+  padding: 0.9rem 1.5rem;
   font-family: var(--font-headline);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.3em;
   font-variant-caps: small-caps;
   text-transform: uppercase;
-  color: var(--headline-muted);
-  margin: 0;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  color: rgba(237, 230, 214, 0.7);
 }
 
-.title {
-  font-family: var(--font-headline);
-  font-weight: 500;
-  font-size: 2.3rem;
-  color: var(--headline);
-  margin: 0;
+@media (max-width: 37.5rem) {
+  .infoRow {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.4rem;
+    text-align: center;
+  }
 }
 
-.subtitle {
-  font-family: var(--font-ui);
-  color: var(--headline-subtitle);
-  margin: 0;
-  max-width: 28rem;
+.infoLeft {
+  justify-self: start;
 }
 
-.actions {
+.infoCenter {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.infoRight {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 37.5rem) {
+  .infoLeft,
+  .infoRight {
+    justify-self: center;
+  }
+}
+
+.pulseDot {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: infoPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes infoPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulseDot {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.soundLink {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.soundLink:hover,
+.soundLink:focus-visible {
+  color: var(--accent);
+}
+
+.middleBandSpacer {
+  flex: 1;
+}
+
+.actionRow {
+  flex: none;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  justify-content: center;
+  padding: 1.25rem 1.5rem 1.75rem;
 }
 
-/* Resting state: off-white text, no fill, a faint off-white border — phosphor green is a
-   hover/focus-only accent, never the resting look (CLAUDE.md §3.5 "Typography", Phase 2f). */
+/* Small mono caps, 1px border, phosphor green only on hover/focus — CLAUDE.md §3.5
+   "Typography" (Phase 2g), carried over from the Phase 2f resting-state treatment. */
 .button {
-  font-family: var(--font-ui);
+  font-family: var(--font-headline);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   background: transparent;
   color: var(--headline);
   border: 1px solid rgba(237, 230, 214, 0.4);
-  border-radius: 0.4rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 1rem;
+  border-radius: 0.3rem;
+  padding: 0.65rem 1.3rem;
+  font-size: 0.85rem;
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease;
 }
@@ -173,10 +279,13 @@
 }
 
 .modeReadout {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   font-family: var(--font-terminal);
   font-size: 1.1rem;
   color: var(--muted);
-  margin: 0.5rem 0 0;
+  margin: 0;
 }
 
 .modeReadout strong {

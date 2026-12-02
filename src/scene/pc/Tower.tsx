@@ -16,9 +16,7 @@ import FloppyDrive from '../parts/FloppyDrive';
 import Gpu from '../parts/Gpu';
 import RibbonCables from '../parts/RibbonCables';
 import Hotspot from './Hotspot';
-import DimGroup from './DimGroup';
 import BlueprintGrid from './BlueprintGrid';
-import { useAppStore } from '../../state/store';
 import { PART_EXPLODE, remap01 } from './explodeConstants';
 import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS } from './constants';
 
@@ -77,8 +75,6 @@ export default function Tower({ explode, interactive }: TowerProps) {
   const powerLedRef = useRef<Mesh>(null);
   const noise = useRoughnessNoiseTexture();
   const stickerTexture = useAnimatedCanvasTexture(160, 48, drawStickers, { animate: false });
-  const hoveredPart = useAppStore((s) => s.hoveredPart);
-  const nonProjectDimmed = interactive && hoveredPart !== null;
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -209,40 +205,50 @@ export default function Tower({ explode, interactive }: TowerProps) {
       )}
 
       {/* Internals — only actually rendered once the explode has started. No labels by default
-          (CLAUDE.md §3 "Open it up path") — Hotspot only shows its CAD callout on hover. */}
+          (CLAUDE.md §3 "Open it up path") — Hotspot only shows its terminal-style callout on
+          hover. Non-project parts use the same Hotspot (hover-only, no `projectTitle`) rather
+          than a separate shared DimGroup — each already dims itself against the shared
+          `hoveredPart` value, so wrapping them individually is a plain simplification, not new
+          behaviour (Phase 2g). */}
       {explode > 0.01 && (
         <>
           <BlueprintGrid opacity={remap01(explode, 0, 0.6)} />
 
-          <Hotspot id="motherboard" position={motherboardPos} componentName="MOTHERBOARD" projectTitle="UAE National Robotics Team" enabled={interactive}>
+          <Hotspot id="motherboard" position={motherboardPos} devicePath="/dev/motherboard" projectTitle="UAE National Robotics Team" enabled={interactive}>
             <Motherboard position={[0, 0, 0]} />
           </Hotspot>
 
-          <Hotspot id="ram" position={ramPos} componentName="RAM" projectTitle="Skills" enabled={interactive}>
+          <Hotspot id="ram" position={ramPos} devicePath="/dev/ram0" projectTitle="Skills" enabled={interactive}>
             <Ram position={[0, 0, 0]} />
           </Hotspot>
 
-          <Hotspot id="heatsinkFan" position={heatsinkPos} componentName="CPU FAN" projectTitle="Bell 407 Helicopter Engine" enabled={interactive}>
+          <Hotspot id="heatsinkFan" position={heatsinkPos} devicePath="/dev/fan0" projectTitle="Bell 407 Helicopter Engine" enabled={interactive}>
             <HeatsinkFan position={[0, 0, 0]} />
           </Hotspot>
 
-          <Hotspot id="soundCard" position={soundCardPos} componentName="SOUND CARD" projectTitle="JPod" enabled={interactive}>
+          <Hotspot id="soundCard" position={soundCardPos} devicePath="/dev/snd0" projectTitle="JPod" enabled={interactive}>
             <SoundCard position={[0, 0, 0]} />
           </Hotspot>
 
-          <Hotspot id="psu" position={psuPos} componentName="PSU" projectTitle="About / Education" enabled={interactive}>
+          <Hotspot id="psu" position={psuPos} devicePath="/dev/psu0" projectTitle="About / Education" enabled={interactive}>
             <Psu position={[0, 0, 0]} />
           </Hotspot>
 
-          {/* Non-project set dressing — explodes too, dimmer, not clickable; only dims when
-              something else is hovered, never hoverable itself (CLAUDE.md §3 "Open it up path"). */}
-          <DimGroup opacity={nonProjectDimmed ? 0.4 : 1}>
-            <Gpu position={gpuPos} />
-            <Hdd position={hddPos} />
-            <CdromDrive position={cdromPos} />
-            <FloppyDrive position={floppyPos} />
-            <RibbonCables position={ribbonPos} />
-          </DimGroup>
+          <Hotspot id="gpu" position={gpuPos} devicePath="/dev/vga0" deviceLabel="graphics adapter" enabled={interactive}>
+            <Gpu position={[0, 0, 0]} />
+          </Hotspot>
+          <Hotspot id="hdd" position={hddPos} devicePath="/dev/hdd0" deviceLabel="ide hard disk" enabled={interactive}>
+            <Hdd position={[0, 0, 0]} />
+          </Hotspot>
+          <Hotspot id="cdromDrive" position={cdromPos} devicePath="/dev/cdrom0" deviceLabel="cd-rom drive" enabled={interactive}>
+            <CdromDrive position={[0, 0, 0]} />
+          </Hotspot>
+          <Hotspot id="floppyDrive" position={floppyPos} devicePath="/dev/fd0" deviceLabel="3.5 inch floppy" enabled={interactive}>
+            <FloppyDrive position={[0, 0, 0]} />
+          </Hotspot>
+          <Hotspot id="ribbonCables" position={ribbonPos} devicePath="/dev/ribbon0" deviceLabel="ide ribbon cable" enabled={interactive}>
+            <RibbonCables position={[0, 0, 0]} />
+          </Hotspot>
         </>
       )}
     </group>

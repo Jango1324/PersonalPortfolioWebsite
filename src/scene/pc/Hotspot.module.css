@@ -1,0 +1,63 @@
+/*
+ * Terminal-style exploded-view callout — CLAUDE.md §3 "Open it up path"
+ * (Phase 2g, replaces the earlier CAD-style yellow box). IBM Plex Mono,
+ * off-white, no fill, a faint off-white border, small.
+ */
+.callout {
+  font-family: var(--font-headline, 'IBM Plex Mono', monospace);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--headline, #ede6d6);
+  background: transparent;
+  border: 1px solid rgba(237, 230, 214, 0.3);
+  border-radius: 3px;
+  padding: 8px 10px;
+  max-width: 280px;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.path {
+  color: var(--headline, #ede6d6);
+}
+
+.projectTitle {
+  color: var(--headline, #ede6d6);
+  opacity: 0.85;
+}
+
+.deviceLabel {
+  color: var(--muted, #7fa38c);
+}
+
+.enterHint {
+  color: var(--accent, #39ff88);
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--accent, #39ff88);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+  }
+}

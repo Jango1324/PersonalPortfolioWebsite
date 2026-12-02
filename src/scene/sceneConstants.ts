@@ -36,7 +36,33 @@ const cameraDistance =
   PC_BOUNDS.size[1] / (TARGET_HEIGHT_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
 const elevationRad = MathUtils.degToRad(CAMERA_ELEVATION_DEG);
 
-export const CAMERA_LOOK_TARGET: [number, number, number] = PC_BOUNDS.center;
+/**
+ * Vertical re-aim for the editorial poster layout's middle band — CLAUDE.md §3 "Layout" (Phase
+ * 2g): "re-frame the camera so the PC is centred in the middle band", which now sits between the
+ * top chrome (rule + giant wordmark + rule + info row) and the bottom chrome (action row + rule
+ * + giant wordmark + rule) rather than spanning the full viewport. A positive fraction re-aims
+ * the camera to push the PC *down* on screen (the look-target rises relative to the PC, so the
+ * PC falls below it), for when the bottom chrome block is taller than the top one.
+ *
+ * Deliberately a pure re-aim (`CAMERA_LOOK_TARGET`'s Y shifts; `CAMERA_BASE_POSITION` stays
+ * exactly as before, still measured from the PC's own true centre) rather than translating the
+ * whole camera rig — a camera pitch change pans the projected image without touching the PC's
+ * apparent size, which a combined position+target translation would very slightly do too.
+ *
+ * Tuned empirically against a screenshot (same workflow as every other camera constant in this
+ * file), not derived purely from the CSS rem values in `Landing.module.css`, since line-height
+ * and font-metric rounding shift real rendered block heights slightly from any closed-form
+ * estimate.
+ */
+const MIDDLE_BAND_VERTICAL_OFFSET_FRACTION = 0;
+const viewportHeightWorldUnitsAtTarget = 2 * cameraDistance * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2);
+const verticalRetargetY = MIDDLE_BAND_VERTICAL_OFFSET_FRACTION * viewportHeightWorldUnitsAtTarget;
+
+export const CAMERA_LOOK_TARGET: [number, number, number] = [
+  PC_BOUNDS.center[0],
+  PC_BOUNDS.center[1] + verticalRetargetY,
+  PC_BOUNDS.center[2],
+];
 export const CAMERA_BASE_POSITION: [number, number, number] = [
   PC_BOUNDS.center[0],
   PC_BOUNDS.center[1] + cameraDistance * Math.sin(elevationRad),

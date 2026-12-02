@@ -1,0 +1,22 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.unlit {
+  fill: var(--headline, #ede6d6);
+  opacity: 0.06;
+}
+
+.lit {
+  fill: var(--headline, #ede6d6);
+  transition: opacity 0.45s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lit {
+    transition: none !important;
+  }
+}

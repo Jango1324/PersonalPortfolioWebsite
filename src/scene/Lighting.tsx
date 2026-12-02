@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { SpotLight as DreiSpotLight } from '@react-three/drei';
-import type { Object3D, PointLight, SpotLight as SpotLightImpl } from 'three';
+import type { Object3D, SpotLight as SpotLightImpl } from 'three';
 
 /**
  * Key from front-left — so it actually lights the front faces of the tower,
@@ -14,10 +14,16 @@ import type { Object3D, PointLight, SpotLight as SpotLightImpl } from 'three';
  * verified by projecting the light→target segment through the actual
  * camera matrix at 1440×900 rather than eyeballing it. This is the nearest
  * angle to the original target that stays clear of the text the whole way
- * down (CLAUDE.md §3 "Layout": "never passing behind the text").
+ * down (CLAUDE.md §3 "Layout": "never passing behind the text"). **(Phase
+ * 2g)** `KEY_TARGET`'s Y moved up from keyboard/floor height (0.2) to
+ * roughly the CRT/tower's own mid-height, so the light falls off gradually
+ * toward the base instead of raking it — CLAUDE.md §3.5 "Bounce" (the
+ * keyboard bounce light below it is now removed entirely for the same
+ * reason: it was producing a blown-out hot spot at the tower's base, not a
+ * soft fill).
  */
 const KEY_POSITION: [number, number, number] = [-1.34, 1.23, 0.7];
-const KEY_TARGET: [number, number, number] = [0, 0.2, 0.08];
+const KEY_TARGET: [number, number, number] = [0, 0.27, 0.08];
 /** Beam length — exactly the light-to-target distance so the visible volumetric cone fades out
  * at the PC rather than overshooting into the void beyond it. */
 const KEY_BEAM_DISTANCE = 1.8;
@@ -28,11 +34,6 @@ const RIM_BACK_LEFT_POSITION: [number, number, number] = [-0.75, 0.55, -0.75];
 const RIM_BACK_RIGHT_POSITION: [number, number, number] = [0.75, 0.55, -0.75];
 const RIM_BACK_LEFT_FACTOR = 0.32;
 const RIM_BACK_RIGHT_FACTOR = 0.62;
-
-/** Tiny warm bounce under the keyboard so its underside/the void just beneath it doesn't cut
- * hard to black — CLAUDE.md §3 "Cinematic lighting" (Phase 2f). Keyboard sits at roughly
- * [-0.13, 0, 0.3] — see `pcBounds.ts`'s `KEYBOARD_X`/`KEYBOARD_Z`. */
-const KEYBOARD_BOUNCE_POSITION: [number, number, number] = [-0.13, 0.02, 0.3];
 
 interface LightingProps {
   /** 0 → off, flickers then holds at 1 — CLAUDE.md §3 "Entrance". */
@@ -56,9 +57,13 @@ interface LightingProps {
  * "Top spotlight + rim" lighting — CLAUDE.md §3.5 (Phase 2f repositioning):
  * one hard warm-white key from front-left (~45° side, ~55° up) with a
  * genuinely visible volumetric beam, two asymmetric crisp cool-white rims
- * (strong behind-right, weaker behind-left), a tiny warm bounce under the
- * keyboard, and no fill beyond a hair of ambient so shadow sides stay
- * near-black while still keeping their form via self-shadowing.
+ * (strong behind-right, weaker behind-left), and no fill beyond a hair of
+ * ambient so shadow sides stay near-black while still keeping their form
+ * via self-shadowing. **(Phase 2g)** The key targets the CRT/tower's own
+ * mid-height rather than keyboard/floor height, falling off gradually
+ * toward the base instead of raking it — the Phase 2f keyboard bounce
+ * light is removed entirely, since it was producing a blown-out hot spot
+ * at the tower's base rather than a soft fill.
  * Deliberately desaturated — the only colour anywhere in the frame comes
  * from the PC's own emissive LEDs (and the CRT, once rendered). The CRT
  * glass itself is excluded from this key light entirely (`NO_KEY_LIGHT_LAYER`
@@ -74,7 +79,6 @@ interface LightingProps {
 export default function Lighting({ keyIntensity, rimIntensity, explode, power }: LightingProps) {
   const keyRef = useRef<SpotLightImpl>(null);
   const keyTargetRef = useRef<Object3D>(null);
-  const bounceRef = useRef<PointLight>(null);
 
   useEffect(() => {
     if (keyRef.current && keyTargetRef.current) {
@@ -130,16 +134,6 @@ export default function Lighting({ keyIntensity, rimIntensity, explode, power }:
         distance={1.8}
         decay={1.6}
         color="#dbe8ff"
-      />
-
-      {/* Tiny warm bounce under the keyboard — fades in with the key, never on its own. */}
-      <pointLight
-        ref={bounceRef}
-        position={KEYBOARD_BOUNCE_POSITION}
-        intensity={keyIntensity * 0.12 * idleFactor}
-        distance={0.45}
-        decay={2}
-        color="#ffcf9e"
       />
 
       {/* No separate fill — just enough ambient that the shadow side keeps its form, not pure black */}

@@ -6,6 +6,9 @@ export const theme = {
   surface: '#141A16',
   text: '#D6F5E0',
   muted: '#7FA38C',
+  /** Warm off-white — mirrors theme.css's `--headline` token (Phase 2g terminal-style callouts'
+   * leader lines; the landing typography itself stays DOM-only, no 3D use there). */
+  headline: '#EDE6D6',
   accent: '#39FF88',
   warn: '#FFB000',
   danger: '#FF5C5C',

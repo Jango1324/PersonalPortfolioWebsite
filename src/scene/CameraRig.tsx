@@ -17,6 +17,7 @@ import {
   POWER_WARMUP_END,
 } from './sceneConstants';
 import { remap01 } from './pc/explodeConstants';
+import { NO_KEY_LIGHT_LAYER } from './pc/constants';
 import { isDebugMode } from './debugFlag';
 
 /** How long the camera must sit still after a drag before we log it — debounces OrbitControls' damping tail. */
@@ -72,6 +73,14 @@ export default function CameraRig({ power, explode, focusT, focusedPart, orbitEn
 
   const orbitRef = useRef({ yaw: 0, pitch: 0 });
   const dragRef = useRef({ active: false, startX: 0, startY: 0, startYaw: 0, startPitch: 0 });
+
+  // The CRT glass lives on `NO_KEY_LIGHT_LAYER` only (CRT.tsx) so the key light never gives it a
+  // hot specular glare — CLAUDE.md §3.5 "CRT glass: no hot specular glare" (Phase 2f). The camera
+  // must enable that layer too, in addition to the default layer 0, or the glass simply
+  // disappears from render entirely.
+  useEffect(() => {
+    camera.layers.enable(NO_KEY_LIGHT_LAYER);
+  }, [camera]);
 
   useEffect(() => {
     if (debug) return undefined;

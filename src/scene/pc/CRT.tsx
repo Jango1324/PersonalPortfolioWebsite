@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Instance, Instances, RoundedBox, Text } from '@react-three/drei';
-import type { Group } from 'three';
+import type { Group, Mesh } from 'three';
 import { theme } from '../../app/theme';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
-import { useCrtScreenMaterial } from './crtShader';
+import { useCrtScreenMaterial, getCrtGlassAlphaTexture } from './crtShader';
 import { useCrtTerminalTexture } from '../../terminal/useCrtTerminalTexture';
 import { remap01 } from './explodeConstants';
 import { CRT_SLIDE_OFFSET, POWER_WARMUP_END } from '../sceneConstants';
@@ -12,12 +12,14 @@ import {
   CRT_WIDTH,
   CRT_HEIGHT,
   CRT_DEPTH,
-  CRT_BEZEL,
   CRT_STAND_HEIGHT,
+  CRT_SCREEN_WIDTH,
+  CRT_SCREEN_HEIGHT,
+  NO_KEY_LIGHT_LAYER,
 } from './constants';
 
-const SCREEN_WIDTH = CRT_WIDTH - CRT_BEZEL * 2;
-const SCREEN_HEIGHT = CRT_HEIGHT - CRT_BEZEL * 2;
+const SCREEN_WIDTH = CRT_SCREEN_WIDTH;
+const SCREEN_HEIGHT = CRT_SCREEN_HEIGHT;
 const BODY_HEIGHT = CRT_HEIGHT + 0.015;
 /** CRT/keyboard/mouse slide away + fade during this slice of the shared explode progress. */
 const SLIDE_WINDOW: [number, number] = [0, 0.3];
@@ -49,6 +51,7 @@ export default function CRT({ explode, power }: { explode: number; power: number
 
   const terminalTexture = useCrtTerminalTexture(warmupT);
   const screenMaterial = useCrtScreenMaterial(terminalTexture, warmupT, opacity);
+  const glassAlphaTexture = getCrtGlassAlphaTexture();
 
   useFrame(({ clock }) => {
     if (!thunkRef.current) return;
@@ -111,14 +114,22 @@ export default function CRT({ explode, power }: { explode: number; power: number
             <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT, 32, 32]} />
           </mesh>
 
-          {/* Glass layer on top — faint environment reflection of the key light, never fully opaque.
-              Clearcoat only (no `transmission`): transmission reads the scene background behind
-              it, which over this near-black void turned the glass a milky white rather than a
-              subtle reflection. */}
-          <mesh position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.0025]}>
+          {/* Glass layer on top — faint FIXED environment-strip reflection only, never a hot
+              specular glare from the key light. Clearcoat only (no `transmission`: that reads
+              the scene background behind it, which over this near-black void turned the glass a
+              milky white rather than a subtle reflection). Excluded from the key light's layer
+              (`NO_KEY_LIGHT_LAYER`, set via ref since R3F has no JSX prop for `layers`) so it
+              only ever picks up the `<Environment>` IBL, never a direct elliptical hot-spot —
+              CLAUDE.md §3.5 "CRT glass: no hot specular glare" (Phase 2f). The rounded-rect
+              alpha mask matches the shader's own cutout on the screen mesh below it. */}
+          <mesh
+            ref={(mesh: Mesh | null) => mesh?.layers.set(NO_KEY_LIGHT_LAYER)}
+            position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.0025]}
+          >
             <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT]} />
             <meshPhysicalMaterial
               color="#000000"
+              alphaMap={glassAlphaTexture}
               transparent
               opacity={opacity * 0.35}
               roughness={0.05}

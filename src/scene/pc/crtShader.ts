@@ -1,7 +1,13 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { ShaderMaterial, type Texture } from 'three';
+import { CanvasTexture, ShaderMaterial, type Texture } from 'three';
 import { prefersReducedMotion } from '../reducedMotion';
+
+/** Screen aspect (4:3) and corner radius (fraction of height) — CLAUDE.md §3 "Power-on framing"
+ * (Phase 2f): "the screen opening is 4:3 with rounded corners". Shared by the shader mask below
+ * and the glass layer's alpha-mask texture so both layers cut the same rounded-rect shape. */
+const SCREEN_ASPECT = 4 / 3;
+const SCREEN_CORNER_RADIUS_FRACTION = 0.1;
 
 const VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
@@ -27,6 +33,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uFlicker;
   uniform float uBarrel;
   uniform float uOpacity;
+  uniform float uAspect;
+  uniform float uCornerRadius;
   varying vec2 vUv;
 
   vec2 barrel(vec2 uv) {
@@ -36,7 +44,22 @@ const FRAGMENT_SHADER = /* glsl */ `
     return c + 0.5;
   }
 
+  // Rounded-rect cutout for the screen opening — CLAUDE.md §3 "Power-on framing" (Phase 2f):
+  // "the screen opening is 4:3 with rounded corners". Measured in height-relative units so the
+  // radius reads the same regardless of the plane's own 4:3 aspect.
+  float roundedRectMask(vec2 uv, float aspect, float radius) {
+    vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+    vec2 halfSize = vec2(0.5 * aspect, 0.5) - radius;
+    vec2 d = abs(p) - halfSize;
+    float dist = length(max(d, 0.0)) - radius;
+    return dist;
+  }
+
   void main() {
+    if (roundedRectMask(vUv, uAspect, uCornerRadius) > 0.0) {
+      discard;
+    }
+
     vec2 uv = barrel(vUv);
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
       gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
@@ -98,6 +121,8 @@ export function useCrtScreenMaterial(map: Texture, warmupT: number, opacity: num
           uFlicker: { value: 1 },
           uBarrel: { value: 0.1 },
           uOpacity: { value: 1 },
+          uAspect: { value: SCREEN_ASPECT },
+          uCornerRadius: { value: SCREEN_CORNER_RADIUS_FRACTION },
         },
         vertexShader: VERTEX_SHADER,
         fragmentShader: FRAGMENT_SHADER,
@@ -123,4 +148,30 @@ export function useCrtScreenMaterial(map: Texture, warmupT: number, opacity: num
   });
 
   return material;
+}
+
+let cachedScreenAlphaTexture: CanvasTexture | null = null;
+
+/**
+ * Rounded-rect alpha mask (opaque inside, transparent outside) matching the
+ * CRT shader's own rounded-4:3 cutout above, so the glass layer — a plain
+ * `meshPhysicalMaterial`, not a custom shader — gets the same cutout via
+ * `alphaMap` rather than needing its own shader. Cached at module scope
+ * since the shape never changes.
+ */
+export function getCrtGlassAlphaTexture(): CanvasTexture {
+  if (cachedScreenAlphaTexture) return cachedScreenAlphaTexture;
+  const height = 256;
+  const width = Math.round(height * SCREEN_ASPECT);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, height, height * SCREEN_CORNER_RADIUS_FRACTION);
+  ctx.fill();
+  cachedScreenAlphaTexture = new CanvasTexture(canvas);
+  return cachedScreenAlphaTexture;
 }

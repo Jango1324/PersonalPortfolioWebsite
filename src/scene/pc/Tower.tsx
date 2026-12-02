@@ -17,6 +17,7 @@ import Gpu from '../parts/Gpu';
 import RibbonCables from '../parts/RibbonCables';
 import Hotspot from './Hotspot';
 import DimGroup from './DimGroup';
+import BlueprintGrid from './BlueprintGrid';
 import { useAppStore } from '../../state/store';
 import { PART_EXPLODE, remap01 } from './explodeConstants';
 import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS } from './constants';
@@ -211,6 +212,8 @@ export default function Tower({ explode, interactive }: TowerProps) {
           (CLAUDE.md §3 "Open it up path") — Hotspot only shows its CAD callout on hover. */}
       {explode > 0.01 && (
         <>
+          <BlueprintGrid opacity={remap01(explode, 0, 0.6)} />
+
           <Hotspot id="motherboard" position={motherboardPos} componentName="MOTHERBOARD" projectTitle="UAE National Robotics Team" enabled={interactive}>
             <Motherboard position={[0, 0, 0]} />
           </Hotspot>

@@ -8,6 +8,7 @@ import { useAppStore } from '../state/store';
 import CameraRig from './CameraRig';
 import { CAMERA_BASE_POSITION, CAMERA_FOV_DEG } from './sceneConstants';
 import Lighting from './Lighting';
+import ExplodeLighting from './pc/ExplodeLighting';
 import Void from './Void';
 import PC from './pc/PC';
 import { usePcEntrance, usePcIdle } from './IntroCamera';
@@ -36,7 +37,8 @@ function VoidStage() {
   return (
     <>
       <CameraRig power={power} explode={explode} focusT={focusT} focusedPart={focusedPart} orbitEnabled={interactive} />
-      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} explode={explode} />
+      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} explode={explode} power={power} />
+      <ExplodeLighting explode={explode} />
       <group ref={pcGroupRef}>
         <PC power={power} explode={explode} interactive={interactive} />
       </group>

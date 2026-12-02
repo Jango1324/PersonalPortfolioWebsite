@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { PC_BOUNDS } from './pc/pcBounds';
+import { CRT_SCREEN_WIDTH as PC_CRT_SCREEN_WIDTH, CRT_SCREEN_HEIGHT as PC_CRT_SCREEN_HEIGHT } from './pc/constants';
 
 /** Vertical field of view of the main `Canvas` camera — kept here so the framing maths below can reference it. */
 export const CAMERA_FOV_DEG = 38;
@@ -69,16 +70,18 @@ export const FOCUS_DURATION = 0.9;
 
 /**
  * Camera pose once the continuous power-on dolly finishes — CLAUDE.md §3
- * "Power on path": "the CRT screen fills ~85% of the viewport". Computed
- * from the screen mesh's own known position/size (CRT.tsx/pc/constants.ts),
- * not eyeballed, same reasoning as `pcBounds.ts`'s idle framing.
+ * "Power-on framing" (Phase 2f): the 4:3 rounded-corner screen opening sits
+ * centred exactly in the viewport with an even bezel margin, filling
+ * ~85% of the viewport height. The screen's own size comes from
+ * `pc/constants.ts` (the single source for the 4:3 fit, shared with the CRT
+ * shader's rounded-rect mask) rather than being re-derived here; its
+ * position is computed from the same body/bezel layout CRT.tsx uses, not
+ * eyeballed, same reasoning as `pcBounds.ts`'s idle framing.
  */
-const CRT_SCREEN_WIDTH = 0.38 - 0.05 * 2; // CRT_WIDTH - CRT_BEZEL*2
-const CRT_SCREEN_HEIGHT = 0.36 - 0.05 * 2; // CRT_HEIGHT - CRT_BEZEL*2
 const CRT_SCREEN_CENTER: [number, number, number] = [0, 0.03 + (0.36 + 0.015) / 2, 0.4 * 0.5 + 0.001];
 const TARGET_CRT_FILL_FRACTION = 0.85;
 const crtZoomDistance =
-  CRT_SCREEN_HEIGHT / (TARGET_CRT_FILL_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
+  PC_CRT_SCREEN_HEIGHT / (TARGET_CRT_FILL_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
 
 export const CRT_ZOOM_CAMERA_TARGET: [number, number, number] = CRT_SCREEN_CENTER;
 export const CRT_ZOOM_CAMERA_POSITION: [number, number, number] = [
@@ -87,16 +90,26 @@ export const CRT_ZOOM_CAMERA_POSITION: [number, number, number] = [
   CRT_SCREEN_CENTER[2] + crtZoomDistance,
 ];
 /** Unused directly but documents the screen's own size for anything else that needs it. */
-export const CRT_SCREEN_SIZE: [number, number] = [CRT_SCREEN_WIDTH, CRT_SCREEN_HEIGHT];
+export const CRT_SCREEN_SIZE: [number, number] = [PC_CRT_SCREEN_WIDTH, PC_CRT_SCREEN_HEIGHT];
 
 /**
  * Camera pose for the fully exploded teardown view — CLAUDE.md §3 "Open it
- * up path": "camera frames the whole assembly with ~10% margin". Pulled
- * back further than Phase 2d's linear-axis explode to fit the wider radial
- * spread (parts now reach ~0.6-0.7m from the motherboard on several axes).
+ * up path" (Phase 2f's compact explode): "the assembly stays one readable
+ * PC shape, centred, filling ~70% of the viewport" with "~10% margin".
+ *
+ * Only mildly closer than Phase 2d/2e-A's original framing, **not** scaled
+ * down in proportion to `explodeConstants.ts`'s tightened internal offsets
+ * — an earlier pass here did exactly that and badly over-corrected: the
+ * side panel is a flat ~0.42×0.42m `RoundedBox` (`SidePanel.tsx`, matching
+ * the tower's own face), so its *physical size*, not how far it travels,
+ * is what has to fit the frame without "a huge slab across the screen"
+ * (CLAUDE.md §3 "Open it up path"). Shrinking the internals' offsets
+ * doesn't shrink the panel, so the camera can't pull in nearly as far as
+ * the internals alone would suggest — verified by screenshot after the
+ * over-correction made the panel fill most of the viewport.
  */
-export const EXPLODE_CAMERA_POSITION: [number, number, number] = [-0.35, 0.55, 2.15];
-export const EXPLODE_CAMERA_TARGET: [number, number, number] = [-0.42, 0.26, -0.05];
+export const EXPLODE_CAMERA_POSITION: [number, number, number] = [-0.26, 0.39, 1.41];
+export const EXPLODE_CAMERA_TARGET: [number, number, number] = [-0.3, 0.2, -0.05];
 
 /** Limited drag-orbit around the exploded-view camera target — CLAUDE.md §3 "Open it up path". */
 export const EXPLODE_ORBIT_MAX_YAW = MathUtils.degToRad(35);
@@ -126,10 +139,10 @@ export const WEBCAM_TOWER_JOIN_OFFSET: [number, number, number] = [0.02, 0.62, 0
  * need ref-forwarding every exploded part back up to the camera rig.
  */
 export const FOCUS_CAMERA_OFFSETS: Record<string, { position: [number, number, number]; target: [number, number, number] }> = {
-  motherboard: { position: [-0.35, 0.1, 0.35], target: [-0.3, 0, -0.1] },
-  ram: { position: [-0.45, 0.2, 0.3], target: [-0.45, 0.15, -0.2] },
-  heatsinkFan: { position: [-0.25, 0.15, 0.55], target: [-0.3, 0.05, 0.15] },
-  soundCard: { position: [-0.35, -0.05, 0.15], target: [-0.35, -0.1, -0.45] },
-  psu: { position: [-0.1, 0.45, 0.35], target: [-0.1, 0.5, -0.05] },
-  webcam: { position: [-0.1, 0.65, 0.4], target: [-0.1, 0.65, 0] },
+  motherboard: { position: [-0.175, 0.05, 0.175], target: [-0.15, 0, -0.05] },
+  ram: { position: [-0.225, 0.1, 0.15], target: [-0.225, 0.075, -0.1] },
+  heatsinkFan: { position: [-0.125, 0.075, 0.275], target: [-0.15, 0.025, 0.075] },
+  soundCard: { position: [-0.175, -0.025, 0.075], target: [-0.175, -0.05, -0.225] },
+  psu: { position: [-0.05, 0.225, 0.175], target: [-0.05, 0.25, -0.025] },
+  webcam: { position: [-0.05, 0.325, 0.2], target: [-0.05, 0.325, 0] },
 };

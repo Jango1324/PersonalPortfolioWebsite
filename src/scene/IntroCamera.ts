@@ -3,7 +3,12 @@ import { useFrame } from '@react-three/fiber';
 import gsap from 'gsap';
 import { MathUtils, type Group } from 'three';
 import { useAppStore } from '../state/store';
-import { PC_ENTRANCE_START_ROTATION_Y, PC_ENTRANCE_START_Y_OFFSET, PC_REST_POSITION } from './sceneConstants';
+import {
+  PC_ENTRANCE_START_ROTATION_Y,
+  PC_ENTRANCE_START_Y_OFFSET,
+  PC_IDLE_YAW,
+  PC_REST_POSITION,
+} from './sceneConstants';
 import { prefersReducedMotion } from './reducedMotion';
 import { isDebugMode } from './debugFlag';
 
@@ -93,7 +98,7 @@ export function usePcEntrance(): PcEntrance {
 
     if (!shouldPlayEntrance()) {
       group.position.set(...PC_REST_POSITION);
-      group.rotation.set(0, 0, 0);
+      group.rotation.set(0, PC_IDLE_YAW, 0);
       completeIntro();
       return;
     }
@@ -108,7 +113,7 @@ export function usePcEntrance(): PcEntrance {
     const finish = () => {
       window.clearTimeout(fallback);
       group.position.set(...PC_REST_POSITION);
-      group.rotation.set(0, 0, 0);
+      group.rotation.set(0, PC_IDLE_YAW, 0);
       setKeyIntensity(1);
       setRimIntensity(1);
       setShadowProgress(1);
@@ -130,7 +135,7 @@ export function usePcEntrance(): PcEntrance {
       onUpdate: () => {
         const t = descentState.t;
         group.position.y = PC_REST_POSITION[1] + PC_ENTRANCE_START_Y_OFFSET * (1 - t);
-        group.rotation.y = PC_ENTRANCE_START_ROTATION_Y * (1 - t);
+        group.rotation.y = MathUtils.lerp(PC_ENTRANCE_START_ROTATION_Y, PC_IDLE_YAW, t);
         const clamped = Math.min(1, Math.max(0, t));
         setRimIntensity(clamped);
         setShadowProgress(clamped);
@@ -172,18 +177,41 @@ export function usePcEntrance(): PcEntrance {
 
 /**
  * Idle motion for the settled PC — CLAUDE.md §3 "Idle": a hover bob, a slow
- * yaw sway, and a damped tilt toward the cursor. Stays out of the way while
- * the entrance is still running, under `prefers-reduced-motion`, or while
- * `?debug`'s free OrbitControls are in use.
+ * yaw sway, and a damped tilt toward the cursor, all centred on `PC_IDLE_YAW`
+ * rather than 0. Stays out of the way while the entrance is still running,
+ * under `prefers-reduced-motion`, or while `?debug`'s free OrbitControls are
+ * in use.
+ *
+ * Once `mode` leaves `'idle'`, this same loop switches to applying the
+ * shared "facing" rotation instead (lerping `PC_IDLE_YAW` → 0 as `facing`
+ * goes 0 → 1) — CLAUDE.md §3 "Shared facing beat" / §4. Keeping both in one
+ * `useFrame` avoids two hooks fighting over `pcGroupRef`'s transform.
  */
-export function usePcIdle(pcGroupRef: React.RefObject<Group | null>, entrancePlayingRef: React.RefObject<boolean>) {
+export function usePcIdle(
+  pcGroupRef: React.RefObject<Group | null>,
+  entrancePlayingRef: React.RefObject<boolean>,
+  mode: string,
+  facing: number,
+) {
   const tilt = useRef({ x: 0, y: 0 });
+  const facingRef = useRef(facing);
   const reduced = prefersReducedMotion();
   const debug = isDebugMode();
+
+  useEffect(() => {
+    facingRef.current = facing;
+  }, [facing]);
 
   useFrame(({ clock, pointer }) => {
     const group = pcGroupRef.current;
     if (!group || reduced || debug || entrancePlayingRef.current) return;
+
+    if (mode !== 'idle') {
+      group.position.y = PC_REST_POSITION[1];
+      group.rotation.x = 0;
+      group.rotation.y = MathUtils.lerp(PC_IDLE_YAW, 0, facingRef.current);
+      return;
+    }
 
     const t = clock.getElapsedTime();
     const bob = Math.sin((t / BOB_PERIOD) * Math.PI * 2) * BOB_AMPLITUDE;
@@ -195,7 +223,7 @@ export function usePcIdle(pcGroupRef: React.RefObject<Group | null>, entrancePla
     tilt.current.y += (targetTiltY - tilt.current.y) * TILT_EASE;
 
     group.position.y = PC_REST_POSITION[1] + bob;
-    group.rotation.y = sway + tilt.current.y;
+    group.rotation.y = PC_IDLE_YAW + sway + tilt.current.y;
     group.rotation.x = tilt.current.x;
   });
 }

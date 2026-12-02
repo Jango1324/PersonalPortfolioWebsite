@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { Instance, Instances, RoundedBox } from '@react-three/drei';
 import type { Mesh, MeshStandardMaterial } from 'three';
 import { theme } from '../../app/theme';
-import { useAppStore } from '../../state/store';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
 import { useAnimatedCanvasTexture } from '../canvasTexture';
 import Motherboard from '../parts/Motherboard';
@@ -16,6 +15,9 @@ import CdromDrive from '../parts/CdromDrive';
 import FloppyDrive from '../parts/FloppyDrive';
 import Gpu from '../parts/Gpu';
 import RibbonCables from '../parts/RibbonCables';
+import Hotspot from './Hotspot';
+import Leader from './Leader';
+import { PART_EXPLODE, LABEL_WINDOW, remap01 } from './explodeConstants';
 import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS } from './constants';
 
 const VENT_ROWS = 6;
@@ -47,21 +49,32 @@ function drawStickers(ctx: CanvasRenderingContext2D) {
   ctx.fillText('INSIDE', w * 0.78, h / 2 + 8);
 }
 
+function offsetPosition(base: [number, number, number], explode: number, key: keyof typeof PART_EXPLODE): [number, number, number] {
+  const step = PART_EXPLODE[key];
+  const t = remap01(explode, step.window[0], step.window[1]);
+  return [base[0] + step.offset[0] * t, base[1] + step.offset[1] * t, base[2] + step.offset[2] * t];
+}
+
+interface TowerProps {
+  /** 0 = closed case, 1 = fully exploded — CLAUDE.md §3 "Open it up path". */
+  explode: number;
+  /** Only hotspots respond to hover/click once the teardown view has settled. */
+  interactive: boolean;
+}
+
 /**
- * Beige mid-tower case: front bezel with power/reset buttons, HDD LED (flickers
- * on `poweringOn` — wired up in a later phase, idle-blinks for now), 5.25"
+ * Beige mid-tower case: front bezel with power/reset buttons, HDD LED, 5.25"
  * drive bays, and a vent grille. The side panel and thumbscrews are separate
- * named components (Phase 6 unscrews them) — see SidePanel.tsx / Thumbscrews.tsx.
+ * named components (see SidePanel.tsx / Thumbscrews.tsx). Its internals
+ * explode outward along clean per-part axes as `explode` goes 0→1, each
+ * project part getting a leader line + label and a click-to-focus hotspot —
+ * CLAUDE.md §3 "Open it up path".
  */
-export default function Tower() {
+export default function Tower({ explode, interactive }: TowerProps) {
   const hddLedRef = useRef<Mesh>(null);
   const powerLedRef = useRef<Mesh>(null);
   const noise = useRoughnessNoiseTexture();
   const stickerTexture = useAnimatedCanvasTexture(160, 48, drawStickers, { animate: false });
-  // The internals sit fully invisible behind the closed side panel until Phase 6 unscrews
-  // it — skip rendering them (and their draw calls) until the panel is actually off, to
-  // stay inside the void's <120 draw call budget (CLAUDE.md §3 "Performance budget").
-  const panelOff = useAppStore((s) => s.mode === 'unscrewing' || s.mode === 'teardown' || s.mode === 'focus');
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -77,6 +90,23 @@ export default function Tower() {
     }
   });
 
+  const motherboardPos = offsetPosition([-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0], explode, 'motherboard');
+  const ramPos = offsetPosition([-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05], explode, 'ram');
+  const heatsinkPos = offsetPosition([-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02], explode, 'heatsinkFan');
+  const soundCardPos = offsetPosition([-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06], explode, 'soundCard');
+  const gpuPos = offsetPosition([-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08], explode, 'gpu');
+  const psuPos = offsetPosition([0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1], explode, 'psu');
+  const hddPos = offsetPosition([0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12], explode, 'hdd');
+  const cdromPos = offsetPosition([0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1], explode, 'cdromDrive');
+  const floppyPos = offsetPosition([0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1], explode, 'floppyDrive');
+  const ribbonPos = offsetPosition([-0.02, TOWER_HEIGHT * 0.6, 0.02], explode, 'ribbonCables');
+
+  const labelT = remap01(explode, LABEL_WINDOW[0], LABEL_WINDOW[1]);
+  // The case shell is the one thing that would otherwise occlude every exploded internal
+  // (the motherboard especially, which doesn't move at all) — fade it toward ghostly as the
+  // explode progresses, like a CAD exploded view hiding the housing to show the assembly.
+  const shellOpacity = 1 - explode * 0.82;
+
   return (
     <group name="tower">
       <RoundedBox
@@ -87,7 +117,15 @@ export default function Tower() {
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.05} />
+        <meshStandardMaterial
+          color={theme.pcPlastic}
+          roughness={0.6}
+          roughnessMap={noise}
+          metalness={0.05}
+          transparent
+          opacity={shellOpacity}
+          depthWrite={shellOpacity > 0.5}
+        />
       </RoundedBox>
 
       {/* Front bezel, a hair proud of the case front */}
@@ -145,19 +183,42 @@ export default function Tower() {
         <meshStandardMaterial map={stickerTexture} roughness={0.8} />
       </mesh>
 
-      {/* Internals — modelled now, only actually rendered once the side panel is off */}
-      {panelOff && (
+      {/* Internals — only actually rendered once the explode has started */}
+      {explode > 0.01 && (
         <>
-          <Motherboard position={[-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0]} />
-          <Ram position={[-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05]} />
-          <HeatsinkFan position={[-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02]} />
-          <SoundCard position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06]} />
-          <Gpu position={[-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08]} />
-          <Psu position={[0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1]} />
-          <Hdd position={[0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12]} />
-          <CdromDrive position={[0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1]} />
-          <FloppyDrive position={[0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1]} />
-          <RibbonCables position={[-0.02, TOWER_HEIGHT * 0.6, 0.02]} />
+          <Hotspot id="motherboard" position={motherboardPos} enabled={interactive}>
+            <Motherboard position={[0, 0, 0]} />
+          </Hotspot>
+          <Leader from={motherboardPos} labelOffset={[0, 0.1, 0.05]} label="Motherboard · UAE Robotics" progress={labelT} />
+
+          <Hotspot id="ram" position={ramPos} enabled={interactive}>
+            <Ram position={[0, 0, 0]} />
+          </Hotspot>
+          <Leader from={ramPos} labelOffset={[-0.08, 0.06, 0]} label="RAM · Skills" progress={labelT} />
+
+          <Hotspot id="heatsinkFan" position={heatsinkPos} enabled={interactive}>
+            <HeatsinkFan position={[0, 0, 0]} />
+          </Hotspot>
+          <Leader from={heatsinkPos} labelOffset={[0, 0.08, 0.08]} label="CPU fan · Bell 407 engine" progress={labelT} />
+
+          <Hotspot id="soundCard" position={soundCardPos} enabled={interactive}>
+            <SoundCard position={[0, 0, 0]} />
+          </Hotspot>
+          <Leader from={soundCardPos} labelOffset={[-0.06, -0.06, -0.08]} label="Sound card · JPod" progress={labelT} />
+
+          <Hotspot id="psu" position={psuPos} enabled={interactive}>
+            <Psu position={[0, 0, 0]} />
+          </Hotspot>
+          <Leader from={psuPos} labelOffset={[0.08, 0.08, 0]} label="PSU · About / Education" progress={labelT} />
+
+          {/* Non-project set dressing — explodes too, dimmer, not clickable */}
+          <group>
+            <Gpu position={gpuPos} />
+            <Hdd position={hddPos} />
+            <CdromDrive position={cdromPos} />
+            <FloppyDrive position={floppyPos} />
+            <RibbonCables position={ribbonPos} />
+          </group>
         </>
       )}
     </group>

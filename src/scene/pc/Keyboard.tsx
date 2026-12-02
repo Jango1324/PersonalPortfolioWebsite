@@ -1,6 +1,8 @@
 import { Instance, Instances, RoundedBox } from '@react-three/drei';
 import { theme } from '../../app/theme';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
+import { remap01 } from './explodeConstants';
+import { KEYBOARD_SLIDE_OFFSET } from '../sceneConstants';
 import { KEYBOARD_DEPTH, KEYBOARD_HEIGHT, KEY_SIZE, KEY_GAP, KEY_HEIGHT } from './constants';
 
 const STEP = KEY_SIZE + KEY_GAP;
@@ -13,6 +15,8 @@ const MAIN_WIDTH = MAIN_COLS * STEP;
 const NUMPAD_WIDTH = NUMPAD_COLS * STEP;
 const TOTAL_WIDTH = MAIN_WIDTH + BLOCK_GAP + NUMPAD_WIDTH;
 const DECK_TOP_Y = KEYBOARD_HEIGHT;
+/** Keyboard slides away + fades during this slice of the shared explode progress. */
+const SLIDE_WINDOW: [number, number] = [0, 0.3];
 
 function buildGrid(cols: number, offsetX: number): [number, number, number][] {
   const positions: [number, number, number][] = [];
@@ -29,12 +33,23 @@ function buildGrid(cols: number, offsetX: number): [number, number, number][] {
 const mainKeys = buildGrid(MAIN_COLS, -(NUMPAD_WIDTH + BLOCK_GAP) / 2);
 const numpadKeys = buildGrid(NUMPAD_COLS, (MAIN_WIDTH + BLOCK_GAP) / 2);
 
-/** Beige desktop keyboard, ~0.46m wide — full alpha block + numpad silhouette. */
-export default function Keyboard() {
+/**
+ * Beige desktop keyboard, ~0.46m wide — full alpha block + numpad silhouette.
+ * Slides away into the dark and fades during "Open it up" (`explode`) — CLAUDE.md §3.
+ */
+export default function Keyboard({ explode }: { explode: number }) {
   const noise = useRoughnessNoiseTexture(3);
 
+  const slideT = remap01(explode, SLIDE_WINDOW[0], SLIDE_WINDOW[1]);
+  const opacity = 1 - slideT;
+  const offset: [number, number, number] = [
+    KEYBOARD_SLIDE_OFFSET[0] * slideT,
+    KEYBOARD_SLIDE_OFFSET[1] * slideT,
+    KEYBOARD_SLIDE_OFFSET[2] * slideT,
+  ];
+
   return (
-    <group name="keyboard">
+    <group name="keyboard" position={offset} visible={opacity > 0.01}>
       <RoundedBox
         args={[TOTAL_WIDTH + 0.03, KEYBOARD_HEIGHT, KEYBOARD_DEPTH]}
         radius={0.004}
@@ -43,12 +58,12 @@ export default function Keyboard() {
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.03} />
+        <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.03} transparent opacity={opacity} />
       </RoundedBox>
 
       <Instances limit={mainKeys.length + numpadKeys.length} castShadow receiveShadow>
         <boxGeometry args={[KEY_SIZE, KEY_HEIGHT, KEY_SIZE]} />
-        <meshStandardMaterial color="#e6ddc8" roughness={0.55} />
+        <meshStandardMaterial color="#e6ddc8" roughness={0.55} transparent opacity={opacity} />
         {[...mainKeys, ...numpadKeys].map((position, i) => (
           <Instance key={i} position={position} />
         ))}
@@ -57,7 +72,7 @@ export default function Keyboard() {
       {/* Spacebar */}
       <mesh position={[-(NUMPAD_WIDTH + BLOCK_GAP) / 2, DECK_TOP_Y + KEY_HEIGHT / 2, (ROWS - 1) * 0.5 * STEP + STEP]} castShadow>
         <boxGeometry args={[MAIN_WIDTH * 0.32, KEY_HEIGHT, KEY_SIZE]} />
-        <meshStandardMaterial color="#e6ddc8" roughness={0.55} />
+        <meshStandardMaterial color="#e6ddc8" roughness={0.55} transparent opacity={opacity} />
       </mesh>
     </group>
   );

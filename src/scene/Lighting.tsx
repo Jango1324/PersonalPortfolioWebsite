@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Object3D, SpotLight as SpotLightImpl } from 'three';
 import { DoubleSide, Quaternion, Vector3 } from 'three';
-import { theme } from '../app/theme';
 
-const KEY_POSITION: [number, number, number] = [-0.95, 1.55, 0.95];
+const KEY_POSITION: [number, number, number] = [-0.7, 1.75, 0.9];
 const KEY_TARGET: [number, number, number] = [0, 0.22, 0.05];
-const RIM_POSITION: [number, number, number] = [0.65, 0.55, -0.75];
-const KICKER_POSITION: [number, number, number] = [-0.85, 0.4, 0.5];
+const RIM_POSITION: [number, number, number] = [0.6, 0.6, -0.8];
 
 const UP = new Vector3(0, 1, 0);
 
@@ -27,12 +25,14 @@ interface LightingProps {
 }
 
 /**
- * Cinematic void lighting — CLAUDE.md §3.5 "Lighting recipe (the void)": a
- * warm ~3200K hard spotlight (key, with a faint volumetric cone standing in
- * for true god-rays), a phosphor-green rim from behind/right outlining the
- * silhouette, and a dim cool-white kicker from the left so the CRT doesn't
- * disappear into the black. `keyIntensity`/`rimIntensity` are driven by the
- * entrance timeline (usePcEntrance) — both sit at 1 once settled.
+ * "Studio noir" lighting — CLAUDE.md §3.5: one hard warm-white key spotlight
+ * (~4000K) with a faint volumetric cone, a crisp cool-white rim (~6500K)
+ * from behind-right, and an extremely low fill. Deliberately desaturated —
+ * the only colour anywhere in the frame comes from the PC's own emissive
+ * LEDs (and later the CRT), never from a tinted light. No green rim, no
+ * coloured ambient wash; both existed in an earlier "phosphor green" pass
+ * and are gone. `keyIntensity`/`rimIntensity` are driven by the entrance
+ * timeline (`usePcEntrance`) — both sit at 1 once settled.
  */
 export default function Lighting({ keyIntensity, rimIntensity }: LightingProps) {
   const keyRef = useRef<SpotLightImpl>(null);
@@ -57,47 +57,44 @@ export default function Lighting({ keyIntensity, rimIntensity }: LightingProps) 
 
   return (
     <>
-      {/* Key: warm ~3200K hard spotlight — flickers on then holds steady during the entrance */}
+      {/* Key: one hard warm-white (~4000K) spotlight — narrow cone, crisp shadows */}
       <spotLight
         ref={keyRef}
         position={KEY_POSITION}
-        angle={0.55}
-        penumbra={0.4}
-        intensity={keyIntensity * 1.3}
+        angle={0.4}
+        penumbra={0.3}
+        intensity={keyIntensity * 1.6}
         decay={1.4}
-        color="#ffb46a"
+        color="#fff1e0"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
-        shadow-radius={4}
+        shadow-radius={3}
       />
       <object3D ref={keyTargetRef} position={KEY_TARGET} />
 
       {/* Faint visible volumetric cone standing in for true god-rays (out of scope per CLAUDE.md §3) */}
       <mesh position={cone.midpoint} quaternion={cone.quaternion} raycast={() => null}>
-        <coneGeometry args={[0.14, cone.length, 20, 1, true]} />
+        <coneGeometry args={[0.13, cone.length, 20, 1, true]} />
         <meshBasicMaterial
-          color="#ffcf9a"
+          color="#fff1e0"
           transparent
-          opacity={keyIntensity * 0.07}
+          opacity={keyIntensity * 0.06}
           depthWrite={false}
           side={DoubleSide}
         />
       </mesh>
 
-      {/* Rim: phosphor-green, from behind/right, fades up as the PC arrives */}
+      {/* Rim: crisp cool-white (~6500K), no colour tint — outlines the silhouette */}
       <pointLight
         position={RIM_POSITION}
-        intensity={rimIntensity * 0.45}
-        distance={1.8}
+        intensity={rimIntensity * 0.55}
+        distance={2}
         decay={1.6}
-        color={theme.accent}
+        color="#dbe8ff"
       />
 
-      {/* Kicker: dim cool-white from the left, separates the CRT from the black */}
-      <pointLight position={KICKER_POSITION} intensity={0.22} distance={1.8} decay={1.6} color="#bcd4e0" />
-
-      {/* Nothing on the PC itself should fall to pure black — only the void around it is */}
+      {/* Fill: extremely low, just enough the shadow side is never pure black */}
       <ambientLight intensity={0.035} />
     </>
   );

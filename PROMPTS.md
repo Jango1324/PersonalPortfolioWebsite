@@ -53,17 +53,17 @@ framing at 1440×900 and 390×844.
 ## Phase 3: "Power on" → boot → terminal
 
 ```
-Implement the powerOn timeline (src/scene/timelines/powerOn.ts) with GSAP, replacing
-the Phase 2c stub: power button press → front-panel HDD LED flickers → fan spins up →
-the CRT warms up (a white dot expands into a full raster) → BootScreen (BIOS POST,
-ZHANGIR-OS v1.0, memory count, login: guest) rendered onto the CRT → camera pushes in
-from the floating hero framing through the CRT glass (the PC stays put in the void;
-only the camera moves) → cross-fade to a full-viewport DOM terminal (§5). Any key
-skips the boot. Input is locked during transitions; the idle hover-bob/yaw-sway/
-cursor-tilt motions from Phase 2c pause for the duration. The `exit` command must play
-the timeline in reverse cleanly (CRT raster collapses back to a dot, fan spins down,
-camera eases back out to the hero framing, idle motion resumes). Use a stub Terminal
-for now that only supports `help` and `exit`.
+Phase 2d already built the real facing rotation, the power-LED/HDD-LED/CRT-warm-up beats,
+the camera dolly into the CRT, and the terminal stub/cross-fade (src/scene/timelines/
+powerOn.ts, states 'facing' -> 'poweringOn' -> 'booting' -> 'terminal'). This phase fills
+in the actual content behind that stub, it doesn't rebuild the transform/camera work:
+replace the placeholder BootScreen with the real sequence (fake BIOS POST, "ZHANGIR-OS
+v1.0", memory check counting up, "login: guest") rendered onto the CRT material during
+'booting', any key skips it, then cross-fade into the full terminal from §5 (still a DOM
+overlay, not the stub). `exit` must still reverse the whole Phase 2d chain cleanly (CRT
+raster collapses back to a dot, dolly eases back out, PC un-faces, idle motion resumes) —
+don't regress that. Terminal starts with just `help`/`exit`/`neofetch`; Phase 4 builds
+the rest of the command set.
 ```
 
 ## Phase 4: The terminal itself
@@ -89,26 +89,20 @@ Give me CLI flags for size and palette count so I can tune the look, and
 generate 3 variants (32px/12 colours, 48px/16, 64px/24) for me to pick from.
 ```
 
-## Phase 6: "Open it up" → rotate → unscrew → teardown
+## Phase 6: "Open it up" teardown polish
 
 ```
-Implement the openUp timeline, replacing the Phase 2c stub: the floating PC itself
-rotates in the void (mode 'rotating') until the tower's left side faces the camera —
-the camera stays put, same as the rest of the void composition — then 2–3 thumbscrews
-at the back spin out (staggered) and fall away into the black (no floor to land on,
-just fade out past a short distance), the side panel floats off and fades, revealing
-internals lit by their own idle glow. Build the parts in src/scene/parts/ per the §3
-table (sound card + internal speaker, CPU heatsink + fan, motherboard, PSU, RAM) with
-their idle details, plus the non-interactive set dressing (HDD, CD-ROM, floppy drive,
-GPU, IDE ribbon cables). The webcam clipped on the CRT (Pedestrian Detection) is
-already visible before this timeline runs — wire its hotspot here rather than
-building a new mesh.
-Hotspot.tsx: hover = outline + floating label; click = focusPart(id) eases the
-camera to that part and opens panels/ProjectPanel.tsx (slide-in, media, stack, bullets,
-links, prev/next). Keyboard: Tab cycles parts, Enter opens, Esc backs out.
-Limited OrbitControls only in teardown. Add a "Reassemble" button (reverse timeline,
-thumbscrews fly back in from the void and re-seat, PC rotates back to the hero angle)
-and a "Power on instead" shortcut. The `hardware` terminal command should get here too.
+Phase 2d already built the real openUp timeline (src/scene/timelines/openUp.ts, states
+'facing' -> 'exploding' -> 'exploded' -> 'focus'): facing rotation, CRT/keyboard/mouse
+sliding away, the webcam joining the tower, the staggered SolidWorks-style explode with
+leader lines + labels, hover/click/drag-orbit/Esc, and "Reassemble" reversing the whole
+chain back to 'idle'. This phase is polish and content, not a rebuild:
+panels/ProjectPanel.tsx gets its real slide-in UI (media, stack, bullets, links,
+prev/next — Phase 2d's version is a content stub); add a "Power on instead" shortcut
+from the exploded view; wire the `hardware` terminal command to trigger the same
+openUp chain; tune the per-part explode offsets/leader-line readability now that real
+project media exists; double-check the drag-orbit's spring-back and the Tab/Enter/Esc
+keyboard path still all work with the real panel in place.
 ```
 
 ## Phase 7: Fallback, performance, polish

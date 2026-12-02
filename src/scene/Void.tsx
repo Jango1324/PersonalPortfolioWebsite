@@ -55,7 +55,7 @@ function ReflectiveFloor() {
         depthScale={1}
         minDepthThreshold={0.4}
         maxDepthThreshold={1.4}
-        color="#0a2518"
+        color="#0a0a09"
         metalness={0.35}
         mirror={0.4}
         transparent

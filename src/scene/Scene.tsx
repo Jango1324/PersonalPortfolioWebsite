@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { Environment } from '@react-three/drei';
 import { theme } from '../app/theme';
 import CameraRig from './CameraRig';
 import { CAMERA_BASE_POSITION } from './sceneConstants';
@@ -7,7 +8,7 @@ import Lighting from './Lighting';
 import Desk from './Desk';
 import DeskLamp from './DeskLamp';
 import Backdrop from './Backdrop';
-import Laptop from './laptop/Laptop';
+import PC from './pc/PC';
 import BiosOverlay from './BiosOverlay';
 import { isDebugMode } from './debugFlag';
 
@@ -17,7 +18,7 @@ const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
 /**
  * The 3D workbench scene — lazy-loaded from Landing via React.lazy so
  * three/@react-three/fiber/drei stay out of the main bundle. Scale is
- * 1 unit = 1 real metre (CLAUDE.md §3), so the laptop and dense workbench
+ * 1 unit = 1 real metre (CLAUDE.md §3), so the PC and dense workbench
  * props below are all built at true size.
  */
 export default function Scene() {
@@ -32,15 +33,17 @@ export default function Scene() {
         gl={{ antialias: true }}
       >
         <color attach="background" args={[theme.bg]} />
-        {/* Starts just past the laptop/instruments so only the back wall and far
+        {/* Starts just past the PC/instruments so only the back wall and far
             desk edges fade — CLAUDE.md §3 revision (true-metre scale). */}
-        <fog attach="fog" args={[theme.bg, 1.1, 2.4]} />
+        <fog attach="fog" args={[theme.bg, 2.2, 3.6]} />
+        {/* Dim ambient reflections on plastic/glass — CLAUDE.md §3 ("kill the white clay look"). */}
+        <Environment preset="apartment" environmentIntensity={0.25} />
         <CameraRig />
         <Lighting />
         <Desk />
         <DeskLamp />
         <Backdrop />
-        <Laptop />
+        <PC />
         {debug && (
           <Suspense fallback={null}>
             <Perf position="top-left" />

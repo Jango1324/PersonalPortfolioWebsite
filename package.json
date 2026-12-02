@@ -1,7 +1,7 @@
 {
   "name": "personalportfoliowebsite",
   "version": "1.0.0",
-  "description": "An interactive old-laptop portfolio for Zhangir Meirbek.",
+  "description": "An interactive retro-PC portfolio for Zhangir Meirbek.",
   "private": true,
   "type": "module",
   "scripts": {

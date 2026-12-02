@@ -181,12 +181,13 @@ export default function Backdrop() {
       <ToolSilhouette position={[0.22, 0.78, WALL_Z + 0.018]} kind="screwdriver" rotation={0.3} />
       <ToolSilhouette position={[0.32, 0.82, WALL_Z + 0.018]} kind="tweezers" rotation={-0.15} />
 
-      {/* Pinned schematic sheet + ESP32 pinout card */}
-      <mesh position={[0.4, 1.05, WALL_Z + 0.018]}>
+      {/* Pinned schematic sheet + ESP32 pinout card — kept off the pegboard's far edge so they
+          don't collide with the fixed "Skip to résumé" link in the top corner. */}
+      <mesh position={[0.05, 0.95, WALL_Z + 0.018]}>
         <planeGeometry args={[0.16, 0.21]} />
         <meshStandardMaterial map={schematicTex} roughness={0.9} />
       </mesh>
-      <mesh position={[0.4, 0.78, WALL_Z + 0.018]}>
+      <mesh position={[0.05, 0.72, WALL_Z + 0.018]}>
         <planeGeometry args={[0.14, 0.14]} />
         <meshStandardMaterial map={esp32CardTex} roughness={0.7} />
       </mesh>

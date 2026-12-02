@@ -1,19 +1,20 @@
-# CLAUDE.md — "Old Laptop" Portfolio (Zhangir Meirbek)
+# CLAUDE.md — "Retro PC" Portfolio (Zhangir Meirbek)
 
 This file is the source of truth for this project. Read it fully before every task.
 If a request conflicts with this file, ask before deviating.
 
 ## 1. Concept
 
-The whole site is a single **old, chunky 2000s-era laptop** sitting on a desk in a dim room, rendered in real 3D.
-It represents Zhangir as both a **developer** and an **electrical engineer**. The visitor chooses how to explore:
+The whole site is a single **late-90s beige PC setup** — mid-tower case, 15" CRT monitor, beige
+keyboard, ball mouse — sitting on a desk in a dim room, rendered in real 3D. It represents
+Zhangir as both a **developer** and an **electrical engineer**. The visitor chooses how to explore:
 
 | Action on landing | Path | Shows |
 |---|---|---|
-| **"Power on"** (press the power button) | Developer mode | Lid opens, boot/POST sequence plays on screen, camera dollies into the screen, a retro CRT-style **terminal** takes over. An **8-bit portrait** of Zhangir lives in the terminal (`neofetch`). |
-| **"Open it up"** (click a screwdriver / the screws) | Engineering mode | Laptop **flips upside down**, screws spin out and pop off, the bottom panel lifts away, revealing internals. **Each component = one hardware/engineering project.** Hover highlights + label, click opens a project panel. |
+| **"Power on"** (press the tower's power button) | Developer mode | HDD LED flickers, fan spins up, the CRT warms up (a white dot expands into a full raster), boot/POST sequence plays on the CRT, camera dollies into the CRT, cross-fade to a retro CRT-style **terminal**. An **8-bit portrait** of Zhangir lives in the terminal (`neofetch`). `exit` reverses the whole sequence. |
+| **"Open it up"** (click a screwdriver / the thumbscrews) | Engineering mode | Camera orbits to the tower's left side, 2–3 thumbscrews at the back spin out and drop, the side panel slides back and lifts away, revealing internals. **Each component = one hardware/engineering project.** Hover highlights + label, click opens a project panel. |
 
-Visitors can switch modes at any time (terminal command `hardware`, or a "close lid / flip back" button).
+Visitors can switch modes at any time (terminal command `hardware`, or a "close panel / power off" button).
 
 **Recruiter escape hatch (non-negotiable):** a small always-visible link "Skip → plain résumé" goes to `/resume`, a fast, accessible, SEO-friendly HTML page with all content. Recruiters may spend 10 seconds; the 3D is a bonus, not a gate.
 
@@ -21,7 +22,7 @@ Visitors can switch modes at any time (terminal command `hardware`, or a "close 
 
 - Vite + React 19 + TypeScript (strict) — pinned to 19 because current `@react-three/fiber` (v9) dropped React 18 support
 - three, @react-three/fiber, @react-three/drei, @react-three/postprocessing (light use: bloom on screen/LEDs, subtle vignette)
-- Animation: GSAP (timelines for multi-step sequences: lid open, flip, unscrew). Use `useFrame` only for idle loops (fan spin, LED blink).
+- Animation: GSAP (timelines for multi-step sequences: power-on/CRT warm-up, camera orbit, unscrew). Use `useFrame` only for idle loops (fan spin, LED blink).
 - State: zustand (single store, see §4)
 - Routing: react-router (`/` experience, `/resume` plain page)
 - Styling: CSS modules or plain CSS with variables. No Tailwind needed (fine if already preferred — ask).
@@ -30,26 +31,33 @@ Visitors can switch modes at any time (terminal command `hardware`, or a "close 
 - Package manager: npm.
 - Dev OS: Windows. Scripts must be cross-platform (no bash-only scripts in package.json).
 
-## 3. The 3D laptop
+## 3. The 3D PC
 
-- **Build it procedurally from primitives** (rounded boxes via drei `RoundedBox`, cylinders, planes) in `src/scene/laptop/`. CC0 low-poly GLB models (Poly Haven, Kenney, Quaternius) are allowed for a handful of complex bench instruments (oscilloscope, bench PSU, helping hands, Raspberry Pi, 3D-printer-style parts) where procedural geometry would be disproportionately fiddly — check each licence, list sources in README credits, Draco/meshopt-compress, keep each file under 300 KB. Everything else stays procedural, every component its own mesh/group with a name.
-- **Scale: 1 scene unit = 1 real metre.** The laptop and every prop are built at true size (laptop closed footprint 0.30 × 0.24 m, 0.05 m thick) so the bench reads as an actual desk, not a diorama. Don't drift from this convention — it's what makes new props slot in at the right size without re-deriving one.
-- Look: **mid-90s beige brick laptop**, crisp ~3 mm bevels (not pillowy). Thick cream/off-white plastic (#D9CFB8 base, #C7BB9E darker trim, lid slightly smaller than the base with a visible step), slightly yellowed edges, very thick bezels, a small dark CRT-ish screen with a curved-glass reflection, two chunky hinge barrels at the back, a latch + 3 status LEDs (power green) at the front, a floppy-drive slot + eject button and PS/2 + VGA ports on the left edge, a vent grille + power jack on the right edge (barrel cable running to a power brick on the bench), rubber feet, a deep keyboard with tall grey keycaps, a red trackpoint nub, an embossed badge on the lid plus 2–3 stickers (e.g. "UBC EE", a pixel lightning bolt, an "ESP32 inside" parody badge), and a sticky note reading "TODO: get co-op" stuck on the lid's front corner. Small green power LED. Scuffs and wear via generated noise in the roughness map.
-- Scene: **a dense, lived-in electrical engineering bench at night** — layered and busy everywhere *except* a clear halo immediately around the laptop, which stays the hero, centre-right of frame, at roughly 35–40% of viewport width. Thick wooden workbench top with a grey ESD mat (subtle grid + a coiled grounding cord) under the laptop. Back wall: a full pegboard with tool silhouettes (pliers, wire strippers, flush cutters, screwdrivers, tweezers), a pinned schematic sheet, a pinned ESP32 pinout card, and hanging cable bundles; a shelf above it holds a labelled small-parts drawer organizer ("RES", "CAP", "LED", "M3", "ESP32"), filament spools, and a cardboard box. Fog fades the far edges so no hard geometry or void shows. Warm 2700K articulated desk lamp (two sprung arms) as the key light, cool blue window rim from back-right, low ambient — nothing important reads pure black.
-  - **Instruments** (the stars — each glows/animates, idle only, all disabled under `prefers-reduced-motion`): an oscilloscope with an animated green waveform on its screen (canvas texture or shader), a bench power supply with flickering 7-segment V/A readouts, a digital multimeter with an LCD reading and draped leads, a soldering station (iron in its coil stand, glowing tip, thin smoke wisp, brass tip cleaner), and helping hands with a magnifier holding a small green PCB.
-  - **Easter-egg props** (hoverable, one-line jokes, nod to Zhangir's projects): a JPod prototype breadboard (ESP32 + glowing mini TFT + rotary encoder), a Raspberry Pi 4 with a camera on a slowly-panning servo bracket, a 3D-printed turbine/engine model and a robot wheel + intake with a UAE flag sticker (both on the shelf), a coffee mug printed "it works on my machine", and scattered loose parts (resistors, M3 screws, a solder spool, a tape reel, a spudger, cable ties) — instance the repeated small ones.
-  - Performance budget for this scene: < 200k triangles total, < 150 draw calls (instance screws/resistors/other repeated parts, merge static geometry), textures ≤ 1024 px (KTX2 where available), ≥ 55 fps on a mid laptop at DPR 1.5. `?debug` shows a live draw-call/triangle counter (r3f-perf or similar) alongside the free camera.
+- **Build it procedurally from primitives** (rounded boxes via drei `RoundedBox`, cylinders, planes) in `src/scene/pc/`. CC0 low-poly GLB models (Poly Haven, Kenney, Quaternius, Sketchfab filtered to CC0) may be used for the tower, CRT, keyboard, oscilloscope or bench PSU where procedural geometry would be disproportionately fiddly — check each licence on its own page, list source URL + licence in the README "Credits" section, Draco/meshopt-compress, keep each file under 400 KB. A GLB tower's side panel, thumbscrews, power button, LEDs and internals must come in as (or be split into) separate named meshes, since they animate in Phase 6 — a monolithic single-mesh tower can't be used even if CC0. Where no suitable CC0 match exists, build that part procedurally instead and say so rather than reaching for a non-CC0 model. Everything else stays procedural, every component its own mesh/group with a name.
+- **Scale: 1 scene unit = 1 real metre.** Tower ~0.20 × 0.45 × 0.45 m, CRT ~0.38 m wide, keyboard ~0.46 m wide — every other prop at true size too, so the bench reads as an actual desk, not a diorama. Don't drift from this convention — it's what makes new props slot in at the right size without re-deriving one.
+- Look: **late-90s beige desktop setup** — mid-tower case, 15" CRT monitor, beige keyboard, ball mouse. Beige plastic `#D9CFB8` with slight yellowing and subtle generated-noise wear in the roughness map (roughness ~0.6) — never the flat "white clay" look. Black plastic for instrument bezels/cases, brushed metal for screws and knobs, PCB green `#1F6F4A` with gold pads, copper for coils and windings. Use clearcoat or a dim `<Environment>` preset (or a small HDRI) so beige plastic and CRT glass catch real reflections instead of reading flat.
+  - **Tower**: beige mid-tower, front bezel with power button + HDD LED (flickers on `poweringOn`) + reset button, 5.25" drive bays (CD-ROM, floppy) visible on the front, vent grille, a removable **side panel** and **2–3 thumbscrews** at the back as separate named meshes (Phase 6 unscrews them). Internals modelled now (not interactive until Phase 6, hidden behind the closed panel): motherboard, PSU, RAM sticks, CPU heatsink + fan, sound card + internal speaker, GPU, HDD, IDE ribbon cables.
+  - **CRT monitor**: ~15" beige CRT with a thick bezel, slightly curved dark glass, a brand badge, brightness/contrast knobs, and a **webcam clipped on top** (visible from the start, small idle servo pan) — this is the Pedestrian Detection project's camera, not a separate desk prop.
+  - **Keyboard + mouse**: beige keyboard (~0.46 m wide, tall keycaps, the usual function-row + numpad silhouette) and a beige ball mouse, both sitting on the desk in front of the tower/CRT.
+  - A badge/stickers nod (e.g. "UBC EE", a pixel lightning bolt, an "ESP32 inside" parody badge) and a sticky note reading "TODO: get co-op" go somewhere on the case — pick a spot that reads at the hero camera angle.
+- Scene: **a dense, lived-in electrical engineering bench at night** — layered and busy everywhere *except* a clear halo immediately around the PC, which stays the hero, centre-right of frame, tower + CRT filling roughly 40% of viewport width, keyboard and mouse in front of it. Thick wooden workbench top with a grey ESD mat (subtle grid + a coiled grounding cord) under the PC. Back wall: a full pegboard with tool silhouettes (pliers, wire strippers, flush cutters, screwdrivers, tweezers), a pinned schematic sheet, a pinned ESP32 pinout card, and hanging cable bundles; a shelf above it holds a labelled small-parts drawer organizer ("RES", "CAP", "LED", "M3", "ESP32"), filament spools, a cardboard box, and the 3D-printed turbine + robot wheel/intake (see easter eggs). A weak warm fill keeps the pegboard, schematic and shelf legible in silhouette — never an empty dark fog band across the top of frame. Fog fades only the far edges. Warm 2700K articulated desk lamp (two sprung arms) lighting the PC as the key light, cool blue window rim from back-right, low ambient — nothing important reads pure black.
+  - **Instruments** (the stars — each glows/animates, idle only, all disabled under `prefers-reduced-motion`), arranged to the PC's right, fully in frame, never stacked in front of each other: an oscilloscope (dark grey/blue body, real knob rows, BNC inputs with probe cables running to the breadboard, bright phosphor-green animated waveform — sine + square on CH1/CH2 — with a visible graticule and readable "CH1 5V"/"CH2 2V" labels, screen facing the camera tilted at most ~10°) sitting beside or above a bench PSU (~0.25 × 0.13 × 0.30 m, black/grey case, flickering 7-segment-style V/A readouts that don't tint the case), a digital multimeter with an LCD reading and draped leads, and a soldering station (iron in its coil stand, glowing tip, thin smoke wisp, brass tip cleaner) on the bench's back-left.
+  - **Easter-egg props** (hoverable, one-line jokes, nod to Zhangir's projects): a JPod prototype breadboard (ESP32 + glowing mini TFT + rotary encoder) front-left, a 3D-printed turbine/engine model and a robot wheel + intake with a UAE flag sticker on the shelf, a dark ceramic mug printed "it works on my machine" (small, kept out of the foreground), and scattered loose parts (resistors, M3 screws, a solder spool, a tape reel, a spudger, cable ties) — instance the repeated small ones, and don't let them clutter the foreground. (The Raspberry Pi's camera is now the CRT-mounted webcam, not a separate desk prop.)
+  - Performance budget for this scene: < 250k triangles total, < 150 draw calls (instance screws/resistors/other repeated parts, merge static geometry), textures ≤ 1024 px (KTX2 where available), ≥ 55 fps on a mid laptop at DPR 1.5. `?debug` shows a live draw-call/triangle counter (r3f-perf or similar) alongside the free camera.
 - Camera: fixed cinematic rig with gentle mouse parallax on landing (±2° max); `?debug` swaps in free OrbitControls and logs camera position/target so framing can be hand-tuned. Limited OrbitControls (clamped angles, no zoom-through) only in engineering mode.
+- Overlay: no bright prop or glow sits directly behind the headline/subtitle — keep the left scrim strong enough that busy scene content never fights with the text for attention.
 - Components inside (each a named group with a hitbox):
 
 | Component mesh | Project | Idle detail |
 |---|---|---|
-| Speaker module + audio jack board | **JPod** (ESP32 music player) | speaker cone pulses subtly |
-| Camera module (ribbon cable to board) | **Vision-Assisted Pedestrian Detection** (RPi 4) | tiny red LED blinks |
-| Cooling fan + heatsink | **Bell 407 Helicopter Engine CAD** (SolidWorks) | fan spins; speeds up on hover |
-| Chassis frame / motherboard | **UAE National Robotics Team** (FIRST Global) | traces glow on hover |
-| Battery pack | **About / Education** (UBC Electrical Engineering, what powers me) | charge indicator |
-| RAM sticks / CPU | **Skills** (hardware + software) | — |
+| Sound card + internal speaker | **JPod** (ESP32 music player) | speaker cone pulses subtly |
+| Webcam clipped on top of the CRT | **Vision-Assisted Pedestrian Detection** (RPi 4) | tiny red LED blinks, small servo pan |
+| CPU heatsink + fan | **Bell 407 Helicopter Engine CAD** (SolidWorks) | fan spins; speeds up on hover |
+| Motherboard | **UAE National Robotics Team** (FIRST Global) | traces glow on hover |
+| PSU (power supply unit) | **About / Education** (UBC Electrical Engineering, what powers me) | charge indicator |
+| RAM sticks | **Skills** (hardware + software) | — |
+
+Also modelled, not yet interactive: HDD, CD-ROM, floppy drive, GPU, IDE ribbon cables — set dressing inside the case until a later phase gives them a project too.
 
 Interaction: hover → outline (drei `Outlines` or emissive bump) + floating label (`Html`); click → camera eases toward the part, side panel slides in with project details. Esc / close returns.
 
@@ -66,7 +74,7 @@ Interaction: hover → outline (drei `Outlines` or emissive bump) + floating lab
 | `--accent` | `#39FF88` | buttons, links, hover outlines on 3D parts, cursor, LEDs |
 | `--warn` | `#FFB000` | amber highlights, "focus" states, soldering-iron glow |
 | `--danger` | `#FF5C5C` | errors, `rm -rf /` jokes |
-| laptop plastic | `#D9CFB8` / `#C7BB9E` | 3D shell |
+| PC plastic | `#D9CFB8` / `#C7BB9E` | 3D shell |
 
 - The **default terminal theme is green**. The other 5 `theme` options stay available.
 - Text contrast must pass WCAG AA on the résumé page. On that page, use `--accent` for links and accents only, never for body text.
@@ -97,11 +105,15 @@ Interaction: hover → outline (drei `Outlines` or emissive bump) + floating lab
 
 ```
 mode: 'loading' | 'idle' | 'poweringOn' | 'booting' | 'terminal'
-    | 'flipping' | 'unscrewing' | 'teardown' | 'focus'
+    | 'orbiting' | 'unscrewing' | 'teardown' | 'focus'
 focusedPart: PartId | null
 soundOn: boolean   // default false
 ```
-Transitions are only triggered through store actions (`powerOn()`, `openUp()`, `focusPart(id)`, `back()`, `reset()`), and each action plays/reverses its GSAP timeline. Never drive mode from inside components ad hoc. Ignore input while a transition is running.
+`orbiting` replaces the old laptop-flip step: the camera moves to the tower's left side instead
+of the whole object flipping over. Transitions are only triggered through store actions
+(`powerOn()`, `openUp()`, `focusPart(id)`, `back()`, `reset()`), and each action plays/reverses
+its GSAP timeline. Never drive mode from inside components ad hoc. Ignore input while a
+transition is running.
 
 ## 5. Developer mode — the terminal
 
@@ -118,8 +130,8 @@ Transitions are only triggered through store actions (`powerOn()`, `openUp()`, `
   - `resume` — download PDF (`/public/Zhangir_Meirbek_Resume.pdf`)
   - `contact`, `github`, `linkedin` — print + open links
   - `theme <name>` — switch among 6 terminal colour themes (nod to JPod's 6 themes): green, amber, ice, synthwave, matrix, paper
-  - `hardware` — exit to engineering mode (lid closes, laptop flips)
-  - `exit` / `shutdown` — back to the laptop
+  - `hardware` — exit to engineering mode (CRT powers off, camera orbits to the tower's side)
+  - `exit` / `shutdown` — power off, back to the idle PC
   - Easter eggs: see §3.5 (full-fun list), plus `crt on|off`
   - Unknown command → `command not found: x. Type 'help'.`
 
@@ -172,8 +184,10 @@ src/
   state/          store.ts
   data/           profile.ts, projects.ts, experience.ts, skills.ts
   scene/          Scene.tsx, Desk.tsx, Lighting.tsx, CameraRig.tsx
-    laptop/       Laptop.tsx, Lid.tsx, Base.tsx, Keyboard.tsx, Screen.tsx, Screws.tsx, BottomPanel.tsx
-    parts/        Speaker.tsx, CameraModule.tsx, Fan.tsx, Motherboard.tsx, Battery.tsx, Ram.tsx, Hotspot.tsx
+    pc/           Tower.tsx, SidePanel.tsx, Thumbscrews.tsx, CRT.tsx, Keyboard.tsx, Mouse.tsx,
+                  Webcam.tsx, constants.ts
+    parts/        SoundCard.tsx, HeatsinkFan.tsx, Motherboard.tsx, Psu.tsx, Ram.tsx, Hdd.tsx,
+                  CdromDrive.tsx, FloppyDrive.tsx, Gpu.tsx, RibbonCables.tsx, Hotspot.tsx
     timelines/    powerOn.ts, openUp.ts, focus.ts
   terminal/       Terminal.tsx, commands/*.ts, themes.ts, Avatar.tsx, BootScreen.tsx
   panels/         ProjectPanel.tsx

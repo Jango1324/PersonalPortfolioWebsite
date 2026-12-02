@@ -54,12 +54,13 @@ framing at 1440×900 and 390×844.
 
 ```
 Implement the powerOn timeline (src/scene/timelines/powerOn.ts) with GSAP:
-power button press → LED on → lid opens on its hinge (with slight overshoot settle)
-→ screen glow → BootScreen (BIOS POST, ZHANGIR-OS v1.0, memory count, login: guest)
-rendered onto the 3D screen → camera dolly into the screen → cross-fade to a
-full-viewport DOM terminal (§5). Any key skips the boot. Input is locked during
-transitions. The `exit` command must play the timeline in reverse cleanly.
-Use a stub Terminal for now that only supports `help` and `exit`.
+power button press → front-panel HDD LED flickers → fan spins up → the CRT warms up
+(a white dot expands into a full raster) → BootScreen (BIOS POST, ZHANGIR-OS v1.0,
+memory count, login: guest) rendered onto the CRT → camera dolly into the CRT →
+cross-fade to a full-viewport DOM terminal (§5). Any key skips the boot. Input is
+locked during transitions. The `exit` command must play the timeline in reverse
+cleanly (CRT raster collapses back to a dot, fan spins down). Use a stub Terminal
+for now that only supports `help` and `exit`.
 ```
 
 ## Phase 4: The terminal itself
@@ -85,14 +86,17 @@ Give me CLI flags for size and palette count so I can tune the look, and
 generate 3 variants (32px/12 colours, 48px/16, 64px/24) for me to pick from.
 ```
 
-## Phase 6: "Open it up" → flip → unscrew → teardown
+## Phase 6: "Open it up" → orbit → unscrew → teardown
 
 ```
-Implement the openUp timeline: laptop lifts and flips 180° to show its underside,
-camera repositions, each screw spins out (staggered) and pops off with a little
-physics-y bounce, bottom panel lifts and slides aside, revealing internals.
-Build the parts in src/scene/parts/ per the §3 table (speaker, camera module with
-ribbon, fan + heatsink, motherboard/chassis, battery, RAM/CPU) with their idle details.
+Implement the openUp timeline: camera orbits from the hero angle to the tower's left
+side (mode 'orbiting'), 2–3 thumbscrews at the back spin out (staggered) and drop with
+a little physics-y bounce, the side panel slides back and lifts away, revealing
+internals. Build the parts in src/scene/parts/ per the §3 table (sound card + internal
+speaker, CPU heatsink + fan, motherboard, PSU, RAM) with their idle details, plus the
+non-interactive set dressing (HDD, CD-ROM, floppy drive, GPU, IDE ribbon cables). The
+webcam clipped on the CRT (Pedestrian Detection) is already visible before this
+timeline runs — wire its hotspot here rather than building a new mesh.
 Hotspot.tsx: hover = outline + floating label; click = focusPart(id) eases the
 camera to that part and opens panels/ProjectPanel.tsx (slide-in, media, stack, bullets,
 links, prev/next). Keyboard: Tab cycles parts, Enter opens, Esc backs out.

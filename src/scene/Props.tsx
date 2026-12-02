@@ -163,33 +163,33 @@ function drawMugPrint(ctx: CanvasRenderingContext2D) {
   const h = ctx.canvas.height;
   ctx.clearRect(0, 0, w, h);
   ctx.font = 'bold 15px sans-serif';
-  ctx.fillStyle = '#1a1a1a';
+  ctx.fillStyle = '#e8e4d8';
   ctx.textAlign = 'center';
   ctx.fillText('it works on', w / 2, h / 2 - 6);
   ctx.fillText('my machine', w / 2, h / 2 + 14);
 }
 
-/** Coffee mug, ~9cm — printed "it works on my machine". */
+/** Dark ceramic coffee mug, ~7cm — printed "it works on my machine". Kept small, out of the foreground. */
 export function CoffeeMug({ position }: { position: [number, number, number] }) {
   const printTexture = useAnimatedCanvasTexture(96, 48, drawMugPrint, { animate: false });
 
   return (
     <HoverProp label="caffeine-driven development" position={position}>
-      <mesh position={[0, 0.045, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.04, 0.038, 0.09, 20]} />
-        <meshStandardMaterial color="#e5e5e5" roughness={0.4} />
+      <mesh position={[0, 0.036, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.032, 0.03, 0.072, 20]} />
+        <meshStandardMaterial color="#2b2f33" roughness={0.45} />
       </mesh>
-      <mesh position={[0, 0.045, 0.0405]} rotation-y={Math.PI}>
-        <planeGeometry args={[0.055, 0.03]} />
+      <mesh position={[0, 0.036, 0.0325]} rotation-y={Math.PI}>
+        <planeGeometry args={[0.044, 0.024]} />
         <meshStandardMaterial map={printTexture} transparent roughness={0.6} />
       </mesh>
-      <mesh position={[0.047, 0.045, 0]} rotation-z={Math.PI / 2} castShadow>
-        <torusGeometry args={[0.022, 0.007, 8, 16]} />
-        <meshStandardMaterial color="#e5e5e5" roughness={0.4} />
+      <mesh position={[0.038, 0.036, 0]} rotation-z={Math.PI / 2} castShadow>
+        <torusGeometry args={[0.018, 0.0056, 8, 16]} />
+        <meshStandardMaterial color="#2b2f33" roughness={0.45} />
       </mesh>
-      <mesh position={[0, 0.075, 0]}>
-        <cylinderGeometry args={[0.033, 0.033, 0.006, 16]} />
-        <meshStandardMaterial color="#2a1a0e" roughness={0.3} />
+      <mesh position={[0, 0.06, 0]}>
+        <cylinderGeometry args={[0.026, 0.026, 0.005, 16]} />
+        <meshStandardMaterial color="#120b06" roughness={0.3} />
       </mesh>
     </HoverProp>
   );

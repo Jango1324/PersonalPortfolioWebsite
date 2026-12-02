@@ -1,7 +1,4 @@
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import { Instance, Instances } from '@react-three/drei';
-import type { Group } from 'three';
 import { theme } from '../app/theme';
 import { useAnimatedCanvasTexture } from './canvasTexture';
 import { prefersReducedMotion } from './reducedMotion';
@@ -60,74 +57,30 @@ export function JPodPrototype({ position }: { position: [number, number, number]
   );
 }
 
-/** Raspberry Pi 4 + camera module on a slowly-panning servo bracket. */
-export function RaspberryPiRig({ position }: { position: [number, number, number] }) {
-  const servoRef = useRef<Group>(null);
-
-  useFrame(({ clock }) => {
-    if (reduced || !servoRef.current) return;
-    servoRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.4) * 0.5;
-  });
-
-  return (
-    <HoverProp label="it's watching for pedestrians" position={position}>
-      <mesh position={[0, 0.0045, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.085, 0.009, 0.056]} />
-        <meshStandardMaterial color="#1a6b3a" roughness={0.6} />
-      </mesh>
-      {/* header pins */}
-      <mesh position={[0.03, 0.011, -0.015]} castShadow>
-        <boxGeometry args={[0.018, 0.004, 0.006]} />
-        <meshStandardMaterial color="#1a1a1a" roughness={0.4} />
-      </mesh>
-
-      {/* servo bracket, pans slowly */}
-      <group ref={servoRef} position={[-0.02, 0.009, 0.02]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.018, 0.012, 0.014]} />
-          <meshStandardMaterial color="#2a2a2a" roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 0.012, 0.01]} rotation-x={-0.2} castShadow>
-          <boxGeometry args={[0.02, 0.014, 0.004]} />
-          <meshStandardMaterial color="#111" roughness={0.3} />
-        </mesh>
-        {/* ribbon cable to the Pi */}
-        <mesh position={[0.02, 0.004, -0.005]} rotation-y={0.4}>
-          <boxGeometry args={[0.03, 0.0015, 0.008]} />
-          <meshStandardMaterial color="#ccc" roughness={0.6} />
-        </mesh>
-        <mesh position={[0, 0.02, 0.013]}>
-          <sphereGeometry args={[0.0025, 8, 8]} />
-          <meshStandardMaterial color={theme.danger} emissive={theme.danger} emissiveIntensity={0.9} toneMapped={false} />
-        </mesh>
-      </group>
-    </HoverProp>
-  );
-}
-
 /** 3D-printed turbine/engine model, a shelf trophy from the Bell 407 CAD project. */
 export function TurbineModel({ position }: { position: [number, number, number] }) {
   const bladeCount = 10;
+  const blades = Array.from({ length: bladeCount }, (_, i) => {
+    const angle = (i / bladeCount) * Math.PI * 2;
+    return {
+      position: [Math.cos(angle) * 0.028, 0.025, Math.sin(angle) * 0.028] as [number, number, number],
+      rotation: [0, -angle, 0] as [number, number, number],
+    };
+  });
+
   return (
     <HoverProp label="Bell 407 engine, but in PLA" position={position}>
       <mesh position={[0, 0.025, 0]} rotation-x={Math.PI / 2} castShadow receiveShadow>
         <cylinderGeometry args={[0.018, 0.018, 0.05, 16]} />
         <meshStandardMaterial color="#efe9da" roughness={0.75} />
       </mesh>
-      {Array.from({ length: bladeCount }).map((_, i) => {
-        const angle = (i / bladeCount) * Math.PI * 2;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(angle) * 0.028, 0.025, Math.sin(angle) * 0.028]}
-            rotation-y={-angle}
-            castShadow
-          >
-            <boxGeometry args={[0.018, 0.022, 0.002]} />
-            <meshStandardMaterial color="#efe9da" roughness={0.75} />
-          </mesh>
-        );
-      })}
+      <Instances limit={bladeCount} castShadow>
+        <boxGeometry args={[0.018, 0.022, 0.002]} />
+        <meshStandardMaterial color="#efe9da" roughness={0.75} />
+        {blades.map((blade, i) => (
+          <Instance key={i} position={blade.position} rotation={blade.rotation} />
+        ))}
+      </Instances>
     </HoverProp>
   );
 }

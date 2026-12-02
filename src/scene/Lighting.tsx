@@ -44,14 +44,17 @@ export default function Lighting() {
       <object3D ref={targetRef} position={LAMP_TARGET_POSITION} />
 
       {/* Cool rim light from the back-right, standing in for an off-screen window */}
-      <pointLight position={[0.9, 0.55, -0.5]} intensity={0.22} distance={1.6} decay={1.6} color="#5f8fd9" />
+      <pointLight position={[1.0, 0.6, -0.5]} intensity={0.3} distance={1.9} decay={1.6} color="#5f8fd9" />
 
-      <hemisphereLight args={['#4a6478', '#1c2820', 1.3]} />
-      <ambientLight intensity={0.5} />
+      <hemisphereLight args={['#4a6478', '#1c2820', 1.4]} />
+      <ambientLight intensity={0.6} />
       {/* Faint neutral fill from the camera side so no surface reads pure black */}
-      <pointLight position={[0.5, 0.4, 0.85]} intensity={0.3} distance={1.8} decay={1.6} color="#cfe0d8" />
-      {/* Dedicated wash so the back wall / pegboard read instead of falling to black */}
-      <pointLight position={[-0.15, 0.7, -0.1]} intensity={0.28} distance={1.4} decay={1.6} color="#8fa89a" />
+      <pointLight position={[0.5, 0.5, 1.0]} intensity={0.4} distance={2.1} decay={1.6} color="#cfe0d8" />
+      {/* Warm fill so the pegboard, schematic and shelf read in silhouette — never an
+          empty dark band across the top of frame (CLAUDE.md §3 revision). */}
+      <pointLight position={[-0.1, 0.85, -0.3]} intensity={1.8} distance={2.2} decay={1.2} color="#c9a877" />
+      <pointLight position={[0.3, 1.15, -0.35]} intensity={1.4} distance={2} decay={1.2} color="#8fa89a" />
+      <pointLight position={[-0.4, 1.0, -0.38]} intensity={1.2} distance={1.8} decay={1.2} color="#c9a877" />
     </>
   );
 }

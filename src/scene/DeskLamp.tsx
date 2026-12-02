@@ -31,7 +31,7 @@ function springRings(a: Vector3, b: Vector3, ringRadius: number, count: number) 
  * Visible articulated desk lamp — the scene's key light source, modeled so
  * it reads as an actual fixture rather than an invisible spotLight. Two
  * sprung arms (a rigid bar plus a visible coil spring alongside it) bend
- * from a weighted base up and over to a shade aimed at the laptop — CLAUDE.md
+ * from a weighted base up and over to a shade aimed at the PC — CLAUDE.md
  * §3 revision. The real `spotLight` lives in Lighting.tsx, aimed from
  * LAMP_HEAD_POSITION so the glowing bulb here lines up with where the light
  * actually originates.

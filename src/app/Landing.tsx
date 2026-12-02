@@ -12,7 +12,7 @@ export default function Landing() {
   useDocumentMeta({
     title: 'Zhangir Meirbek — Portfolio',
     description:
-      'An interactive old-laptop portfolio for Zhangir Meirbek, electrical engineering student and developer. Power it on or open it up to explore.',
+      'An interactive retro-PC portfolio for Zhangir Meirbek, electrical engineering student and developer. Power it on or open it up to explore.',
     path: '/',
   });
 
@@ -48,7 +48,7 @@ export default function Landing() {
       </button>
 
       <div className={styles.hud}>
-        <h1 className={styles.title}>An old laptop, somehow still running.</h1>
+        <h1 className={styles.title}>An old PC, somehow still running.</h1>
         <p className={styles.subtitle}>
           Zhangir Meirbek — developer and electrical engineer. Power it on to explore the software
           side, or open it up to see what&rsquo;s inside.

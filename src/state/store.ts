@@ -7,12 +7,12 @@ export type Mode =
   | 'poweringOn'
   | 'booting'
   | 'terminal'
-  | 'flipping'
+  | 'orbiting'
   | 'unscrewing'
   | 'teardown'
   | 'focus';
 
-const TRANSIENT_MODES: Mode[] = ['poweringOn', 'booting', 'flipping', 'unscrewing'];
+const TRANSIENT_MODES: Mode[] = ['poweringOn', 'booting', 'orbiting', 'unscrewing'];
 
 const SOUND_STORAGE_KEY = 'oldlaptop:soundOn';
 
@@ -63,8 +63,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   openUp: () => {
     if (TRANSIENT_MODES.includes(get().mode)) return;
     if (get().mode !== 'idle') return;
-    // TODO(phase 6): drive this via the openUp GSAP timeline (flipping -> unscrewing -> teardown).
-    set({ mode: 'flipping' });
+    // TODO(phase 6): drive this via the openUp GSAP timeline (orbiting -> unscrewing -> teardown).
+    set({ mode: 'orbiting' });
   },
 
   focusPart: (id) => {

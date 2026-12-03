@@ -15,7 +15,7 @@ export interface PartContent {
 
 /**
  * Content for the project panel (`panels/ProjectPanel.tsx`), keyed by the
- * same `PartId` the 3D exploded view uses — CLAUDE.md §3's component table.
+ * same `PartId` the open PC case uses — CLAUDE.md §3's component table.
  * PSU and RAM aren't `Project` entries (they map to About/Education and
  * Skills instead), so they're synthesized from `profile.ts`/`skills.ts`
  * here rather than living in `projects.ts`.

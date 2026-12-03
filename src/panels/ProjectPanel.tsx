@@ -4,9 +4,10 @@ import styles from './ProjectPanel.module.css';
 
 /**
  * Slide-in panel shown in `focus` mode — CLAUDE.md §3 "Open it up path":
- * "click flies the camera to frame it and opens a project panel". Content
- * is a stub this phase (plain text, no media/prev-next yet); Phase 6 gives
- * it its full treatment once real project media exists.
+ * "click eases the camera closer to the part and opens the project panel".
+ *
+ * TODO: each part's own micro-demo isn't implemented yet — no spec for what
+ * it should be exists in the repo. Add it here once Zhangir describes it.
  */
 export default function ProjectPanel() {
   const mode = useAppStore((s) => s.mode);

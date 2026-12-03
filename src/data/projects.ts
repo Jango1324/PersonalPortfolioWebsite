@@ -82,8 +82,8 @@ export const projects: Project[] = [
       'GPIO servo camera repositioning; simulated traffic logic (vehicle RED / pedestrian WALK)',
       'End-to-end sense → decide → actuate pipeline',
     ],
-    componentMesh: 'webcam',
-    idleDetail: 'tiny red LED blinks',
+    componentMesh: 'gpu',
+    idleDetail: 'traces + die catch the interior light',
   },
   {
     slug: 'bell-407-cad',

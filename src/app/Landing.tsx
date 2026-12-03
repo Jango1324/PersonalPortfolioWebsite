@@ -50,9 +50,9 @@ export default function Landing() {
   // entrance settles, visible only while idle.
   const chromeVisible = introComplete && isIdle;
 
-  // Esc backs out one step at a time — CLAUDE.md §3 "Open it up path": focus -> exploded, exploded -> idle.
+  // Esc backs out one step at a time — CLAUDE.md §3 "Open it up path": focus -> open, open -> idle.
   useEffect(() => {
-    if (mode !== 'focus' && mode !== 'exploded') return;
+    if (mode !== 'focus' && mode !== 'open') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') back();
     };
@@ -138,9 +138,9 @@ export default function Landing() {
         <div className={styles.rule} />
       </div>
 
-      {mode === 'exploded' && (
+      {mode === 'open' && (
         <button type="button" className={styles.reassemble} onClick={back}>
-          &larr; Reassemble
+          &larr; Close it up
         </button>
       )}
 

@@ -6,7 +6,7 @@ import { theme } from '../../app/theme';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
 import { useCrtScreenMaterial, getCrtGlassAlphaTexture } from './crtShader';
 import { useCrtTerminalTexture } from '../../terminal/useCrtTerminalTexture';
-import { remap01 } from './explodeConstants';
+import { remap01 } from './caseOpen';
 import { CRT_SLIDE_OFFSET, POWER_WARMUP_END } from '../sceneConstants';
 import {
   CRT_WIDTH,
@@ -21,7 +21,8 @@ import {
 const SCREEN_WIDTH = CRT_SCREEN_WIDTH;
 const SCREEN_HEIGHT = CRT_SCREEN_HEIGHT;
 const BODY_HEIGHT = CRT_HEIGHT + 0.015;
-/** CRT/keyboard/mouse slide away + fade during this slice of the shared explode progress. */
+/** CRT/keyboard/mouse dim + slide slightly aside during this slice of the shared case-open
+ * progress — CLAUDE.md §3 (Phase 6: "dim and slide slightly aside", not fly off-screen). */
 const SLIDE_WINDOW: [number, number] = [0, 0.3];
 /** Degauss "thunk" wobble window — right at the very start of the power-on warm-up. */
 const THUNK_WINDOW: [number, number] = [0.01, 0.1];
@@ -29,20 +30,22 @@ const THUNK_WINDOW: [number, number] = [0.01, 0.1];
 /**
  * 15" beige CRT monitor — thick bezel, a stepped case tapering back to suggest
  * the tube, a swivel stand, brightness/contrast knobs, and a brand badge.
- * During "Open it up" it slides away and fades (`explode`); during "Power
- * on" it degausses (a quick wobble) and its screen warms from dark to the
- * full raster, then shows the live terminal, rendered through a CRT shader
- * on the curved screen mesh with a reflective glass layer on top — CLAUDE.md
- * §3 "Power on path".
+ * During "Open it up" it dims and slides slightly aside (`caseOpen`); during
+ * "Power on" it degausses (a quick wobble) and its screen warms from dark to
+ * the full raster, then shows the live terminal, rendered through a CRT
+ * shader on the curved screen mesh with a reflective glass layer on top —
+ * CLAUDE.md §3 "Power on path".
  */
-export default function CRT({ explode, power }: { explode: number; power: number }) {
+export default function CRT({ caseOpen, power }: { caseOpen: number; power: number }) {
   const noise = useRoughnessNoiseTexture(4);
   const thunkRef = useRef<Group>(null);
 
   const warmupT = remap01(power, 0, POWER_WARMUP_END);
 
-  const slideT = remap01(explode, SLIDE_WINDOW[0], SLIDE_WINDOW[1]);
-  const opacity = 1 - slideT;
+  const slideT = remap01(caseOpen, SLIDE_WINDOW[0], SLIDE_WINDOW[1]);
+  // Dim, don't vanish — Phase 6's "dim and slide slightly aside" is a partial fade (to 55%),
+  // unlike the old explode's full fade-out.
+  const opacity = 1 - slideT * 0.45;
   const offset: [number, number, number] = [
     CRT_SLIDE_OFFSET[0] * slideT,
     CRT_SLIDE_OFFSET[1] * slideT,

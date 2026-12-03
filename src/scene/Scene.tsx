@@ -8,11 +8,12 @@ import { useAppStore } from '../state/store';
 import CameraRig from './CameraRig';
 import { CAMERA_BASE_POSITION, CAMERA_FOV_DEG } from './sceneConstants';
 import Lighting from './Lighting';
-import ExplodeLighting from './pc/ExplodeLighting';
+import InteriorLighting from './pc/InteriorLighting';
 import Void from './Void';
 import PC from './pc/PC';
 import { usePcEntrance, usePcIdle } from './IntroCamera';
 import { useModeTransforms } from './pc/modeTransforms';
+import { useInteriorKeyboardNav } from './pc/useInteriorKeyboardNav';
 import BiosOverlay from './BiosOverlay';
 import { isDebugMode } from './debugFlag';
 
@@ -22,25 +23,26 @@ const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
 /**
  * Orchestrates the floating-PC composition: the entrance/idle motion hook
  * (usePcEntrance/usePcIdle, IntroCamera.ts) owns the PC group's transform
- * directly every frame; `useModeTransforms` owns the facing/power/explode/
+ * directly every frame; `useModeTransforms` owns the facing/power/caseOpen/
  * focus scalars every later transition derives from — CLAUDE.md §3/§4.
  */
 function VoidStage() {
   const mode = useAppStore((s) => s.mode);
   const focusedPart = useAppStore((s) => s.focusedPart);
   const { pcGroupRef, keyIntensity, rimIntensity, playingRef } = usePcEntrance();
-  const { facing, power, explode, focusT } = useModeTransforms();
+  const { facing, power, caseOpen, focusT } = useModeTransforms();
   usePcIdle(pcGroupRef, playingRef, mode, facing);
 
-  const interactive = mode === 'exploded';
+  const interactive = mode === 'open';
+  useInteriorKeyboardNav(interactive);
 
   return (
     <>
-      <CameraRig power={power} explode={explode} focusT={focusT} focusedPart={focusedPart} orbitEnabled={interactive} />
-      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} explode={explode} power={power} />
-      <ExplodeLighting explode={explode} />
+      <CameraRig power={power} caseOpen={caseOpen} focusT={focusT} focusedPart={focusedPart} orbitEnabled={interactive} />
+      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} caseOpen={caseOpen} power={power} />
+      <InteriorLighting caseOpen={caseOpen} />
       <group ref={pcGroupRef}>
-        <PC power={power} explode={explode} interactive={interactive} />
+        <PC power={power} caseOpen={caseOpen} interactive={interactive} />
       </group>
       <Void />
     </>

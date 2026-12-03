@@ -16,9 +16,7 @@ import FloppyDrive from '../parts/FloppyDrive';
 import Gpu from '../parts/Gpu';
 import RibbonCables from '../parts/RibbonCables';
 import Hotspot from './Hotspot';
-import BlueprintGrid from './BlueprintGrid';
-import { PART_EXPLODE, remap01 } from './explodeConstants';
-import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS } from './constants';
+import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS, PANEL_THICKNESS } from './constants';
 
 const VENT_ROWS = 6;
 const VENT_COLS = 3;
@@ -49,28 +47,36 @@ function drawStickers(ctx: CanvasRenderingContext2D) {
   ctx.fillText('INSIDE', w * 0.78, h / 2 + 8);
 }
 
-function offsetPosition(base: [number, number, number], explode: number, key: keyof typeof PART_EXPLODE): [number, number, number] {
-  const step = PART_EXPLODE[key];
-  const t = remap01(explode, step.window[0], step.window[1]);
-  return [base[0] + step.offset[0] * t, base[1] + step.offset[1] * t, base[2] + step.offset[2] * t];
-}
+/** Fixed, assembled positions for every internal part — Phase 6 replaces the old explode offsets
+ * entirely: nothing here moves. Revealed by the side-panel door opening (`SidePanel.tsx`), never
+ * by motion of its own. */
+const MOTHERBOARD_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0];
+const RAM_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05];
+const HEATSINK_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02];
+const SOUND_CARD_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06];
+const GPU_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08];
+const PSU_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1];
+const HDD_POS: [number, number, number] = [0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12];
+const CDROM_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1];
+const FLOPPY_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1];
+const RIBBON_POS: [number, number, number] = [-0.02, TOWER_HEIGHT * 0.6, 0.02];
 
 interface TowerProps {
-  /** 0 = closed case, 1 = fully exploded — CLAUDE.md §3 "Open it up path". */
-  explode: number;
-  /** Only hotspots respond to hover/click once the teardown view has settled. */
+  /** Only hotspots respond to hover/click once the interior view has settled. */
   interactive: boolean;
 }
 
 /**
- * Beige mid-tower case: front bezel with power/reset buttons, HDD LED, 5.25"
- * drive bays, and a vent grille. The side panel and thumbscrews are separate
- * named components (see SidePanel.tsx / Thumbscrews.tsx). Its internals
- * explode outward along clean per-part axes as `explode` goes 0→1, each
- * project part getting a leader line + label and a click-to-focus hotspot —
- * CLAUDE.md §3 "Open it up path".
+ * Beige mid-tower case. The outer shell is built as separate wall slabs
+ * (front/back/top/bottom/far side) rather than one sealed box, deliberately
+ * leaving the near (+X) face unwalled — that's where the hinged door
+ * (`SidePanel.tsx`) lives, so there's a real cavity behind it rather than a
+ * shell that simply fades out. Every internal part sits at its fixed,
+ * assembled position (no explode offsets) and is revealed by the door
+ * opening (`SidePanel.tsx` occludes them while closed), not by moving
+ * itself — CLAUDE.md §3 "Open it up path" (Phase 6).
  */
-export default function Tower({ explode, interactive }: TowerProps) {
+export default function Tower({ interactive }: TowerProps) {
   const hddLedRef = useRef<Mesh>(null);
   const powerLedRef = useRef<Mesh>(null);
   const noise = useRoughnessNoiseTexture();
@@ -90,167 +96,139 @@ export default function Tower({ explode, interactive }: TowerProps) {
     }
   });
 
-  const motherboardPos = offsetPosition([-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0], explode, 'motherboard');
-  const ramPos = offsetPosition([-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05], explode, 'ram');
-  const heatsinkPos = offsetPosition([-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02], explode, 'heatsinkFan');
-  const soundCardPos = offsetPosition([-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06], explode, 'soundCard');
-  const gpuPos = offsetPosition([-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08], explode, 'gpu');
-  const psuPos = offsetPosition([0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1], explode, 'psu');
-  const hddPos = offsetPosition([0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12], explode, 'hdd');
-  const cdromPos = offsetPosition([0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1], explode, 'cdromDrive');
-  const floppyPos = offsetPosition([0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1], explode, 'floppyDrive');
-  const ribbonPos = offsetPosition([-0.02, TOWER_HEIGHT * 0.6, 0.02], explode, 'ribbonCables');
-
-  // The closed case (shell + front bezel) is the one thing that would otherwise occlude every
-  // exploded internal (the motherboard especially, which doesn't move at all) — CAD exploded
-  // views hide the housing entirely rather than leaving it semi-transparent (which, for this
-  // RoundedBox's rounded-corner geometry, still read as solid rather than see-through — likely
-  // overlapping edge geometry compounding even a low opacity back toward looking opaque). So
-  // instead the whole closed-case group fades out and then fully unmounts, rather than just
-  // changing material opacity on a shape that doesn't resolve transparency cleanly.
-  const shellOpacity = Math.max(0, 1 - explode / 0.3);
-  const shellVisible = explode < 0.32;
+  const wallMaterial = <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.05} />;
 
   return (
     <group name="tower">
-      {shellVisible && (
-        <>
-          <RoundedBox
-            args={[TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH]}
-            radius={TOWER_CORNER_RADIUS}
-            smoothness={4}
-            position={[0, TOWER_HEIGHT / 2, 0]}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial
-              color={theme.pcPlastic}
-              roughness={0.6}
-              roughnessMap={noise}
-              metalness={0.05}
-              transparent
-              opacity={shellOpacity}
-            />
-          </RoundedBox>
+      {/* Front wall — the beige face the bezel overlay group below sits on top of. */}
+      <RoundedBox
+        args={[TOWER_WIDTH, TOWER_HEIGHT, PANEL_THICKNESS]}
+        radius={TOWER_CORNER_RADIUS}
+        smoothness={4}
+        position={[0, TOWER_HEIGHT / 2, TOWER_DEPTH / 2 - PANEL_THICKNESS / 2]}
+        castShadow
+        receiveShadow
+      >
+        {wallMaterial}
+      </RoundedBox>
+      {/* Back wall. */}
+      <mesh position={[0, TOWER_HEIGHT / 2, -TOWER_DEPTH / 2 + PANEL_THICKNESS / 2]} castShadow receiveShadow>
+        <boxGeometry args={[TOWER_WIDTH, TOWER_HEIGHT, PANEL_THICKNESS]} />
+        {wallMaterial}
+      </mesh>
+      {/* Top wall. */}
+      <mesh position={[0, TOWER_HEIGHT - PANEL_THICKNESS / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[TOWER_WIDTH, PANEL_THICKNESS, TOWER_DEPTH]} />
+        {wallMaterial}
+      </mesh>
+      {/* Bottom wall. */}
+      <mesh position={[0, PANEL_THICKNESS / 2, 0]} receiveShadow>
+        <boxGeometry args={[TOWER_WIDTH, PANEL_THICKNESS, TOWER_DEPTH]} />
+        {wallMaterial}
+      </mesh>
+      {/* Far (−X) side wall — opposite the hinged door, stays shut always. */}
+      <mesh position={[-TOWER_WIDTH / 2 + PANEL_THICKNESS / 2, TOWER_HEIGHT / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[PANEL_THICKNESS, TOWER_HEIGHT, TOWER_DEPTH]} />
+        {wallMaterial}
+      </mesh>
 
-          {/* Front bezel, a hair proud of the case front */}
-          <group position={[0, 0, TOWER_DEPTH / 2 + 0.0005]}>
-            {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) — thin flush overlays, too
-                shallow for a cast shadow to read at this scale (CLAUDE.md §3 perf budget) */}
-            <mesh position={[0, TOWER_HEIGHT - 0.09, 0]}>
-              <boxGeometry args={[TOWER_WIDTH - 0.03, 0.045, 0.002]} />
-              <meshStandardMaterial color="#141414" roughness={0.5} transparent opacity={shellOpacity} />
-            </mesh>
-            <mesh position={[0, TOWER_HEIGHT - 0.09, 0.0015]}>
-              <boxGeometry args={[TOWER_WIDTH - 0.045, 0.004, 0.0015]} />
-              <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={shellOpacity} />
-            </mesh>
-            <mesh position={[0, TOWER_HEIGHT - 0.145, 0]}>
-              <boxGeometry args={[TOWER_WIDTH - 0.03, 0.03, 0.002]} />
-              <meshStandardMaterial color="#141414" roughness={0.5} transparent opacity={shellOpacity} />
-            </mesh>
+      {/* Front bezel, a hair proud of the front wall */}
+      <group position={[0, 0, TOWER_DEPTH / 2 + 0.0005]}>
+        {/* 5.25" drive bays: CD-ROM (upper) + floppy (lower) — thin flush overlays, too
+            shallow for a cast shadow to read at this scale (CLAUDE.md §3 perf budget) */}
+        <mesh position={[0, TOWER_HEIGHT - 0.09, 0]}>
+          <boxGeometry args={[TOWER_WIDTH - 0.03, 0.045, 0.002]} />
+          <meshStandardMaterial color="#141414" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, TOWER_HEIGHT - 0.09, 0.0015]}>
+          <boxGeometry args={[TOWER_WIDTH - 0.045, 0.004, 0.0015]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
+        </mesh>
+        <mesh position={[0, TOWER_HEIGHT - 0.145, 0]}>
+          <boxGeometry args={[TOWER_WIDTH - 0.03, 0.03, 0.002]} />
+          <meshStandardMaterial color="#141414" roughness={0.5} />
+        </mesh>
 
-            {/* Vent grille, lower front */}
-            <Instances limit={vents.length}>
-              <circleGeometry args={[0.003, 8]} />
-              <meshStandardMaterial color="#0a0a0a" roughness={0.4} transparent opacity={shellOpacity} />
-              {vents.map(([x, y], i) => (
-                <Instance key={i} position={[x, y, 0]} />
-              ))}
-            </Instances>
+        {/* Vent grille, lower front */}
+        <Instances limit={vents.length}>
+          <circleGeometry args={[0.003, 8]} />
+          <meshStandardMaterial color="#0a0a0a" roughness={0.4} />
+          {vents.map(([x, y], i) => (
+            <Instance key={i} position={[x, y, 0]} />
+          ))}
+        </Instances>
 
-            {/* Power + reset buttons — small enough a cast shadow is invisible at this scale,
-                so both skip the extra shadow-map draw call (CLAUDE.md §3 perf budget) */}
-            <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2}>
-              <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
-              <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={shellOpacity} />
-            </mesh>
-            <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2}>
-              <cylinderGeometry args={[0.005, 0.005, 0.005, 16]} />
-              <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={shellOpacity} />
-            </mesh>
-            {/* HDD activity LED */}
-            <mesh ref={hddLedRef} position={[0.015, 0.07, 0]}>
-              <boxGeometry args={[0.006, 0.0025, 0.002]} />
-              <meshStandardMaterial
-                color={theme.danger}
-                emissive={theme.danger}
-                emissiveIntensity={0.4}
-                toneMapped={false}
-                transparent
-                opacity={shellOpacity}
-              />
-            </mesh>
-            {/* Power LED — pulses gently while idle */}
-            <mesh ref={powerLedRef} position={[0.03, 0.07, 0]}>
-              <boxGeometry args={[0.006, 0.0025, 0.002]} />
-              <meshStandardMaterial
-                color={theme.accent}
-                emissive={theme.accent}
-                emissiveIntensity={0.7}
-                toneMapped={false}
-                transparent
-                opacity={shellOpacity}
-              />
-            </mesh>
-          </group>
+        {/* Power + reset buttons — small enough a cast shadow is invisible at this scale,
+            so both skip the extra shadow-map draw call (CLAUDE.md §3 perf budget) */}
+        <mesh position={[-0.04, 0.07, 0]} rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
+        </mesh>
+        <mesh position={[-0.015, 0.07, 0]} rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.005, 0.005, 0.005, 16]} />
+          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} />
+        </mesh>
+        {/* HDD activity LED */}
+        <mesh ref={hddLedRef} position={[0.015, 0.07, 0]}>
+          <boxGeometry args={[0.006, 0.0025, 0.002]} />
+          <meshStandardMaterial color={theme.danger} emissive={theme.danger} emissiveIntensity={0.4} toneMapped={false} />
+        </mesh>
+        {/* Power LED — pulses gently while idle */}
+        <mesh ref={powerLedRef} position={[0.03, 0.07, 0]}>
+          <boxGeometry args={[0.006, 0.0025, 0.002]} />
+          <meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.7} toneMapped={false} />
+        </mesh>
+      </group>
 
-          {/* Stickers, below the drive bays: "UBC EE", a lightning bolt, "ESP32 inside" —
-              baked into one canvas texture instead of a plane + 3 separate Text draws. */}
-          <mesh position={[0, 0.2, TOWER_DEPTH / 2 + 0.0006]}>
-            <planeGeometry args={[0.09, 0.028]} />
-            <meshStandardMaterial map={stickerTexture} roughness={0.8} transparent opacity={shellOpacity} />
-          </mesh>
-        </>
-      )}
+      {/* Stickers, below the drive bays: "UBC EE", a lightning bolt, "ESP32 inside" —
+          baked into one canvas texture instead of a plane + 3 separate Text draws. */}
+      <mesh position={[0, 0.2, TOWER_DEPTH / 2 + 0.0006]}>
+        <planeGeometry args={[0.09, 0.028]} />
+        <meshStandardMaterial map={stickerTexture} roughness={0.8} />
+      </mesh>
 
-      {/* Internals — only actually rendered once the explode has started. No labels by default
+      {/* Internals — always present, revealed by the door opening (occluded by `SidePanel.tsx`
+          while closed) rather than gated on a progress threshold. No labels by default
           (CLAUDE.md §3 "Open it up path") — Hotspot only shows its terminal-style callout on
           hover. Non-project parts use the same Hotspot (hover-only, no `projectTitle`) rather
           than a separate shared DimGroup — each already dims itself against the shared
-          `hoveredPart` value, so wrapping them individually is a plain simplification, not new
-          behaviour (Phase 2g). */}
-      {explode > 0.01 && (
-        <>
-          <BlueprintGrid opacity={remap01(explode, 0, 0.6)} />
+          `hoveredPart` value. */}
+      <Hotspot id="motherboard" position={MOTHERBOARD_POS} devicePath="/dev/motherboard" projectTitle="UAE National Robotics Team" enabled={interactive}>
+        <Motherboard position={[0, 0, 0]} />
+      </Hotspot>
 
-          <Hotspot id="motherboard" position={motherboardPos} devicePath="/dev/motherboard" projectTitle="UAE National Robotics Team" enabled={interactive}>
-            <Motherboard position={[0, 0, 0]} />
-          </Hotspot>
+      <Hotspot id="ram" position={RAM_POS} devicePath="/dev/ram0" projectTitle="Skills" enabled={interactive}>
+        <Ram position={[0, 0, 0]} />
+      </Hotspot>
 
-          <Hotspot id="ram" position={ramPos} devicePath="/dev/ram0" projectTitle="Skills" enabled={interactive}>
-            <Ram position={[0, 0, 0]} />
-          </Hotspot>
+      <Hotspot id="heatsinkFan" position={HEATSINK_POS} devicePath="/dev/fan0" projectTitle="Bell 407 Helicopter Engine" enabled={interactive}>
+        <HeatsinkFan position={[0, 0, 0]} />
+      </Hotspot>
 
-          <Hotspot id="heatsinkFan" position={heatsinkPos} devicePath="/dev/fan0" projectTitle="Bell 407 Helicopter Engine" enabled={interactive}>
-            <HeatsinkFan position={[0, 0, 0]} />
-          </Hotspot>
+      <Hotspot id="soundCard" position={SOUND_CARD_POS} devicePath="/dev/snd0" projectTitle="JPod" enabled={interactive}>
+        <SoundCard position={[0, 0, 0]} />
+      </Hotspot>
 
-          <Hotspot id="soundCard" position={soundCardPos} devicePath="/dev/snd0" projectTitle="JPod" enabled={interactive}>
-            <SoundCard position={[0, 0, 0]} />
-          </Hotspot>
+      <Hotspot id="gpu" position={GPU_POS} devicePath="/dev/gpu0" projectTitle="Vision-Assisted Pedestrian Detection" enabled={interactive}>
+        <Gpu position={[0, 0, 0]} />
+      </Hotspot>
 
-          <Hotspot id="psu" position={psuPos} devicePath="/dev/psu0" projectTitle="About / Education" enabled={interactive}>
-            <Psu position={[0, 0, 0]} />
-          </Hotspot>
+      <Hotspot id="psu" position={PSU_POS} devicePath="/dev/psu0" projectTitle="About / Education" enabled={interactive}>
+        <Psu position={[0, 0, 0]} />
+      </Hotspot>
 
-          <Hotspot id="gpu" position={gpuPos} devicePath="/dev/vga0" deviceLabel="graphics adapter" enabled={interactive}>
-            <Gpu position={[0, 0, 0]} />
-          </Hotspot>
-          <Hotspot id="hdd" position={hddPos} devicePath="/dev/hdd0" deviceLabel="ide hard disk" enabled={interactive}>
-            <Hdd position={[0, 0, 0]} />
-          </Hotspot>
-          <Hotspot id="cdromDrive" position={cdromPos} devicePath="/dev/cdrom0" deviceLabel="cd-rom drive" enabled={interactive}>
-            <CdromDrive position={[0, 0, 0]} />
-          </Hotspot>
-          <Hotspot id="floppyDrive" position={floppyPos} devicePath="/dev/fd0" deviceLabel="3.5 inch floppy" enabled={interactive}>
-            <FloppyDrive position={[0, 0, 0]} />
-          </Hotspot>
-          <Hotspot id="ribbonCables" position={ribbonPos} devicePath="/dev/ribbon0" deviceLabel="ide ribbon cable" enabled={interactive}>
-            <RibbonCables position={[0, 0, 0]} />
-          </Hotspot>
-        </>
-      )}
+      <Hotspot id="hdd" position={HDD_POS} devicePath="/dev/hdd0" deviceLabel="ide hard disk" enabled={interactive}>
+        <Hdd position={[0, 0, 0]} />
+      </Hotspot>
+      <Hotspot id="cdromDrive" position={CDROM_POS} devicePath="/dev/cdrom0" deviceLabel="cd-rom drive" enabled={interactive}>
+        <CdromDrive position={[0, 0, 0]} />
+      </Hotspot>
+      <Hotspot id="floppyDrive" position={FLOPPY_POS} devicePath="/dev/fd0" deviceLabel="3.5 inch floppy" enabled={interactive}>
+        <FloppyDrive position={[0, 0, 0]} />
+      </Hotspot>
+      <Hotspot id="ribbonCables" position={RIBBON_POS} devicePath="/dev/ribbon0" deviceLabel="ide ribbon + power cables" enabled={interactive}>
+        <RibbonCables position={[0, 0, 0]} />
+      </Hotspot>
     </group>
   );
 }

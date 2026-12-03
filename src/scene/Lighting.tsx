@@ -40,16 +40,16 @@ interface LightingProps {
   keyIntensity: number;
   /** 0 → invisible, fades up to 1 as the PC settles — drives both rims together. */
   rimIntensity: number;
-  /** 0 → idle, 1 → fully exploded. The camera moves well away from the key's fixed position
+  /** 0 → idle, 1 → case fully open. The camera moves well away from the key's fixed position
    * during "Open it up", so the volumetric beam mesh (sized for the idle framing) fades out
-   * rather than drifting oddly through the exploded-view frame. */
-  explode: number;
+   * rather than drifting oddly through the interior-view frame. */
+  caseOpen: number;
   /** 0 → idle, 1 → CRT fully powered + camera dollied in. The power-on dolly ends up extremely
    * close to the key light's own beam geometry (CLAUDE.md §3 "Power-on framing"'s tight CRT
    * zoom), which reproduced the volumetric-cone-as-a-solid-wedge failure mode (CLAUDE.md §3.5
    * "Key" — a recurring bug across Phases 2c/2d/2e-A, this time from the close-up camera angle
-   * rather than the exploded one) — so the beam fades out during the dolly too, same as it
-   * already does for `explode`. */
+   * rather than the interior-view one) — so the beam fades out during the dolly too, same as it
+   * already does for `caseOpen`. */
   power: number;
 }
 
@@ -76,7 +76,7 @@ interface LightingProps {
  * camera-facing wedge from most angles — the shader's angle/attenuation
  * falloff avoids that failure mode.
  */
-export default function Lighting({ keyIntensity, rimIntensity, explode, power }: LightingProps) {
+export default function Lighting({ keyIntensity, rimIntensity, caseOpen, power }: LightingProps) {
   const keyRef = useRef<SpotLightImpl>(null);
   const keyTargetRef = useRef<Object3D>(null);
 
@@ -86,11 +86,10 @@ export default function Lighting({ keyIntensity, rimIntensity, explode, power }:
     }
   }, []);
 
-  // The idle recipe dims as the teardown's own "inspection-table" lighting (ExplodeLighting.tsx)
-  // fades up in its place — CLAUDE.md §3 "Open it up path" (Phase 2f): "idle lights dim, then a
-  // large soft white overhead softbox fades up". Reverses automatically on Reassemble since it's
-  // driven by the same `explode` scalar.
-  const idleFactor = 1 - explode * 0.85;
+  // The idle recipe dims as the interior's own soft cool-white fill (InteriorLighting.tsx) fades
+  // up in its place — CLAUDE.md §3 "Open it up path" (Phase 6). Reverses automatically on "Close
+  // it up" since it's driven by the same `caseOpen` scalar.
+  const idleFactor = 1 - caseOpen * 0.85;
 
   return (
     <>
@@ -106,7 +105,7 @@ export default function Lighting({ keyIntensity, rimIntensity, explode, power }:
         distance={KEY_BEAM_DISTANCE}
         decay={1.3}
         color="#fff1e0"
-        opacity={keyIntensity * 0.05 * (1 - explode) * (1 - power)}
+        opacity={keyIntensity * 0.05 * (1 - caseOpen) * (1 - power)}
         attenuation={18}
         anglePower={7}
         radiusTop={0.015}

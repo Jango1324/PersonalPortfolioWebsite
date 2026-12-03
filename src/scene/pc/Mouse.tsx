@@ -1,19 +1,20 @@
 import { RoundedBox } from '@react-three/drei';
 import { theme } from '../../app/theme';
-import { remap01 } from './explodeConstants';
+import { remap01 } from './caseOpen';
 import { MOUSE_SLIDE_OFFSET } from '../sceneConstants';
 import { MOUSE_LENGTH, MOUSE_WIDTH, MOUSE_HEIGHT } from './constants';
 
 const PAD_WIDTH = MOUSE_WIDTH * 2.6;
 const PAD_LENGTH = MOUSE_LENGTH * 2.3;
 const PAD_THICKNESS = 0.003;
-/** Mouse + pad slide away + fade during this slice of the shared explode progress. */
+/** Mouse + pad dim + slide slightly aside during this slice of the shared case-open progress. */
 const SLIDE_WINDOW: [number, number] = [0, 0.3];
 
 /** Beige ball mouse resting on its own small dark mousepad — CLAUDE.md §3 "hero composition". */
-export default function Mouse({ position, explode }: { position: [number, number, number]; explode: number }) {
-  const slideT = remap01(explode, SLIDE_WINDOW[0], SLIDE_WINDOW[1]);
-  const opacity = 1 - slideT;
+export default function Mouse({ position, caseOpen }: { position: [number, number, number]; caseOpen: number }) {
+  const slideT = remap01(caseOpen, SLIDE_WINDOW[0], SLIDE_WINDOW[1]);
+  // Dim, don't vanish — same Phase 6 change as CRT.tsx/Keyboard.tsx.
+  const opacity = 1 - slideT * 0.45;
   const offset: [number, number, number] = [
     position[0] + MOUSE_SLIDE_OFFSET[0] * slideT,
     position[1] + MOUSE_SLIDE_OFFSET[1] * slideT,

@@ -89,8 +89,8 @@ export const FACING_DURATION = 1.2;
 export const POWER_DURATION = 3.0;
 /** Where the LED/CRT warm-up (degauss, dot -> line -> raster) ends and the continuous camera dolly begins, within the shared 0..1 `power` progress. */
 export const POWER_WARMUP_END = 0.3;
-/** Duration (s) of the "Open it up" explode/reassemble beat. */
-export const EXPLODE_DURATION = 1.6;
+/** Duration (s) of the "Open it up" door-open/close beat (camera-to-side, screws, door swing, push-in — all staggered within this one window). */
+export const CASE_OPEN_DURATION = 1.8;
 /** Duration (s) of the camera fly-to when focusing a single part. */
 export const FOCUS_DURATION = 0.9;
 
@@ -119,56 +119,69 @@ export const CRT_ZOOM_CAMERA_POSITION: [number, number, number] = [
 export const CRT_SCREEN_SIZE: [number, number] = [PC_CRT_SCREEN_WIDTH, PC_CRT_SCREEN_HEIGHT];
 
 /**
- * Camera pose for the fully exploded teardown view — CLAUDE.md §3 "Open it
- * up path" (Phase 2f's compact explode): "the assembly stays one readable
- * PC shape, centred, filling ~70% of the viewport" with "~10% margin".
+ * Camera poses for the "Open it up" path — CLAUDE.md §3 (Phase 6, replacing
+ * the earlier radial-explode framing entirely). Two stages, both driven by
+ * the shared `caseOpen` progress via their own window (see `CameraRig.tsx`):
  *
- * Only mildly closer than Phase 2d/2e-A's original framing, **not** scaled
- * down in proportion to `explodeConstants.ts`'s tightened internal offsets
- * — an earlier pass here did exactly that and badly over-corrected: the
- * side panel is a flat ~0.42×0.42m `RoundedBox` (`SidePanel.tsx`, matching
- * the tower's own face), so its *physical size*, not how far it travels,
- * is what has to fit the frame without "a huge slab across the screen"
- * (CLAUDE.md §3 "Open it up path"). Shrinking the internals' offsets
- * doesn't shrink the panel, so the camera can't pull in nearly as far as
- * the internals alone would suggest — verified by screenshot after the
- * over-correction made the panel fill most of the viewport.
+ * 1. `TOWER_SIDE_CAMERA_*` — a ¾ survey pose on the tower itself (not the
+ *    whole former "assembly" — the CRT/keyboard/mouse only slide slightly
+ *    aside now, they're not part of this framing) while the thumbscrews pop
+ *    and the door swings open.
+ * 2. `INTERIOR_CAMERA_*` — pushed in along the same viewing direction once
+ *    the door is open, so the cavity fills ~80% of the viewport.
+ *
+ * Both re-centre on the tower/cavity rather than the old "whole exploded
+ * assembly" centre, and keep roughly the same viewing *direction* the old
+ * `EXPLODE_CAMERA_POSITION`/`_TARGET` pair used (already verified by
+ * screenshot to read well against `TOWER_SIDE_YAW`'s rotation below) —
+ * only the distance and re-centring changed. Starting values; verify/tune
+ * against a screenshot same as every other camera constant in this file.
  */
-export const EXPLODE_CAMERA_POSITION: [number, number, number] = [-0.26, 0.39, 1.41];
-export const EXPLODE_CAMERA_TARGET: [number, number, number] = [-0.3, 0.2, -0.05];
+export const TOWER_SIDE_CAMERA_POSITION: [number, number, number] = [-0.288, 0.383, 1.162];
+export const TOWER_SIDE_CAMERA_TARGET: [number, number, number] = [-0.32, 0.23, -0.02];
 
-/** Limited drag-orbit around the exploded-view camera target — CLAUDE.md §3 "Open it up path". */
-export const EXPLODE_ORBIT_MAX_YAW = MathUtils.degToRad(35);
-export const EXPLODE_ORBIT_MAX_PITCH = MathUtils.degToRad(15);
+export const INTERIOR_CAMERA_POSITION: [number, number, number] = [-0.245, 0.335, 0.876];
+export const INTERIOR_CAMERA_TARGET: [number, number, number] = [-0.267, 0.23, 0.065];
+
+/** Within the shared 0..1 `caseOpen` progress: camera eases to the ¾ survey pose over this
+ * slice, then (after the door has swung open) pushes in to the interior pose over the second. */
+export const TOWER_SIDE_CAMERA_WINDOW: [number, number] = [0, 0.4];
+export const INTERIOR_PUSH_IN_WINDOW: [number, number] = [0.6, 1];
+
+/** Limited drag-orbit once settled inside the case — CLAUDE.md §3 "Open it up path" (Phase 6,
+ * tighter than the old exploded-view's ±35°/±15° since the camera is now close inside a cavity). */
+export const INTERIOR_ORBIT_MAX_YAW = MathUtils.degToRad(25);
+export const INTERIOR_ORBIT_MAX_PITCH = MathUtils.degToRad(10);
 
 /**
  * Extra yaw applied to the tower's own group (on top of the PC group's
- * 0° "facing" rotation) so its side-panel face turns toward the camera for
- * the exploded ¾ view — CLAUDE.md §3 "the tower turns to a ¾ view of its
- * left side".
+ * 0° "facing" rotation) so its side-panel/door face turns toward the camera
+ * for the ¾ view — CLAUDE.md §3 "the camera moves to the tower's own ¾-left
+ * angle". Same rotation the old `TOWER_EXPLODE_YAW` used, renamed.
  */
-export const TOWER_EXPLODE_YAW = MathUtils.degToRad(-58);
+export const TOWER_SIDE_YAW = MathUtils.degToRad(-58);
 
-/** How far the CRT/keyboard/mouse slide away (their own local axes) during "Open it up". */
-export const CRT_SLIDE_OFFSET: [number, number, number] = [0.55, 0.05, -0.25];
-export const KEYBOARD_SLIDE_OFFSET: [number, number, number] = [-0.4, -0.05, 0.35];
-export const MOUSE_SLIDE_OFFSET: [number, number, number] = [0.25, -0.05, 0.4];
-
-/** Where the webcam ends up once it detaches from the CRT and joins the tower assembly. */
-export const WEBCAM_TOWER_JOIN_OFFSET: [number, number, number] = [0.02, 0.62, 0.1];
+/** How far the CRT/keyboard/mouse slide aside (their own local axes) during "Open it up" — Phase
+ * 6 shrank these from the old explode's "fly off into the dark" distances: the new copy is
+ * "dim and slide slightly aside", not off-screen. */
+export const CRT_SLIDE_OFFSET: [number, number, number] = [0.18, 0.02, -0.08];
+export const KEYBOARD_SLIDE_OFFSET: [number, number, number] = [-0.13, -0.02, 0.12];
+export const MOUSE_SLIDE_OFFSET: [number, number, number] = [0.08, -0.02, 0.13];
 
 /**
- * Per-part camera nudge away from `EXPLODE_CAMERA_POSITION`/`_TARGET` when
- * flying in to focus a part — CLAUDE.md §3 "click flies the camera to frame
- * it". Approximate (tuned by eye against each part's known exploded
- * position) rather than computed live from the 3D scene graph, which would
- * need ref-forwarding every exploded part back up to the camera rig.
+ * Per-part camera nudge away from `INTERIOR_CAMERA_POSITION`/`_TARGET` when
+ * easing in to focus a part — CLAUDE.md §3 "click eases the camera closer to
+ * the part". Approximate (tuned by eye against each part's known assembled
+ * position in `Tower.tsx`) rather than computed live from the 3D scene
+ * graph, which would need ref-forwarding every part back up to the camera
+ * rig. Only the 6 clickable project parts get an entry — the webcam is no
+ * longer focusable (Phase 6: it stays a static CRT accessory).
  */
 export const FOCUS_CAMERA_OFFSETS: Record<string, { position: [number, number, number]; target: [number, number, number] }> = {
-  motherboard: { position: [-0.175, 0.05, 0.175], target: [-0.15, 0, -0.05] },
-  ram: { position: [-0.225, 0.1, 0.15], target: [-0.225, 0.075, -0.1] },
-  heatsinkFan: { position: [-0.125, 0.075, 0.275], target: [-0.15, 0.025, 0.075] },
-  soundCard: { position: [-0.175, -0.025, 0.075], target: [-0.175, -0.05, -0.225] },
-  psu: { position: [-0.05, 0.225, 0.175], target: [-0.05, 0.25, -0.025] },
-  webcam: { position: [-0.05, 0.325, 0.2], target: [-0.05, 0.325, 0] },
+  motherboard: { position: [-0.252, 0.304, 0.633], target: [-0.267, 0.23, 0.065] },
+  ram: { position: [-0.252, 0.349, 0.633], target: [-0.267, 0.275, 0.065] },
+  heatsinkFan: { position: [-0.252, 0.326, 0.633], target: [-0.267, 0.2525, 0.065] },
+  soundCard: { position: [-0.252, 0.25, 0.633], target: [-0.267, 0.176, 0.065] },
+  gpu: { position: [-0.252, 0.223, 0.633], target: [-0.267, 0.149, 0.065] },
+  psu: { position: [-0.252, 0.449, 0.633], target: [-0.267, 0.375, 0.065] },
 };

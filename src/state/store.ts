@@ -8,15 +8,15 @@ export type Mode =
   | 'poweringOn'
   | 'booting'
   | 'terminal'
-  | 'exploding'
-  | 'exploded'
+  | 'opening'
+  | 'open'
   | 'focus';
 
 /** Which chain `facing` continues into once its rotation finishes — set by `powerOn()`/`openUp()`. */
 export type FacingTarget = 'power' | 'open' | null;
 
 /** Modes where input is ignored and idle motion stays paused — CLAUDE.md §4. */
-const TRANSIENT_MODES: Mode[] = ['facing', 'poweringOn', 'booting', 'exploding'];
+const TRANSIENT_MODES: Mode[] = ['facing', 'poweringOn', 'booting', 'opening'];
 
 const SOUND_STORAGE_KEY = 'oldlaptop:soundOn';
 
@@ -39,7 +39,7 @@ function writeStoredSoundPref(value: boolean): void {
 interface AppState {
   mode: Mode;
   focusedPart: PartId | null;
-  /** The part currently under the pointer in the exploded view, if any — CLAUDE.md §3 "Open it up path": drives the CAD callout and the ~40% dim on every other part. Not persisted across modes. */
+  /** The part currently under the pointer inside the open case, if any — CLAUDE.md §3 "Open it up path": drives the terminal callout and the dim on every other part. Not persisted across modes. */
   hoveredPart: PartId | null;
   facingTarget: FacingTarget;
   soundOn: boolean;
@@ -54,10 +54,10 @@ interface AppState {
   powerOn: () => void;
   /** Idle -> facing(open). No-ops unless currently idle. */
   openUp: () => void;
-  /** Exploded -> focus. No-ops unless currently exploded. */
+  /** open -> focus. No-ops unless currently open. */
   focusPart: (id: PartId) => void;
   setHoveredPart: (id: PartId | null) => void;
-  /** focus -> exploded; exploded -> idle (reassemble); terminal/poweringOn/booting -> idle (same as exit). */
+  /** focus -> open; open -> idle (close the case); terminal/poweringOn/booting -> idle (same as exit). */
   back: () => void;
   /** terminal/booting/poweringOn -> idle, reversing the power-on chain. Same effect as `back()` from those modes. */
   exit: () => void;
@@ -69,12 +69,12 @@ interface AppState {
   /**
    * Called by `useModeTransforms` (the GSAP-driving hook), never by UI:
    * advances `facing` into whichever chain it was entered for once the
-   * rotation tween completes, and advances `poweringOn`/`exploding` into
+   * rotation tween completes, and advances `poweringOn`/`opening` into
    * their settled next mode once their tween completes.
    */
   _advanceAfterFacing: () => void;
   _advanceAfterPoweringOn: () => void;
-  _advanceAfterExploding: () => void;
+  _advanceAfterOpening: () => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -96,7 +96,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   focusPart: (id) => {
-    if (get().mode !== 'exploded') return;
+    if (get().mode !== 'open') return;
     set({ mode: 'focus', focusedPart: id, hoveredPart: null });
   },
 
@@ -106,8 +106,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { mode } = get();
     if (TRANSIENT_MODES.includes(mode)) return;
     if (mode === 'focus') {
-      set({ mode: 'exploded', focusedPart: null });
-    } else if (mode === 'exploded') {
+      set({ mode: 'open', focusedPart: null });
+    } else if (mode === 'open') {
       set({ mode: 'idle', facingTarget: null, hoveredPart: null });
     } else if (mode === 'terminal') {
       set({ mode: 'idle', facingTarget: null });
@@ -134,7 +134,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   _advanceAfterFacing: () => {
     const { mode, facingTarget } = get();
     if (mode !== 'facing') return;
-    set({ mode: facingTarget === 'power' ? 'poweringOn' : 'exploding' });
+    set({ mode: facingTarget === 'power' ? 'poweringOn' : 'opening' });
   },
 
   _advanceAfterPoweringOn: () => {
@@ -146,8 +146,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ mode: 'terminal' });
   },
 
-  _advanceAfterExploding: () => {
-    if (get().mode !== 'exploding') return;
-    set({ mode: 'exploded' });
+  _advanceAfterOpening: () => {
+    if (get().mode !== 'opening') return;
+    set({ mode: 'open' });
   },
 }));

@@ -11,10 +11,10 @@ export interface DynamicCanvasTexture {
 }
 
 /**
- * A small HTML canvas driven as a Three.js texture — used for instrument
- * screens (oscilloscope waveform, PSU 7-segment readouts, multimeter LCD,
- * tiny TFTs) instead of a GLSL shader, since it's far cheaper to author and
- * plenty fast for a handful of low-res, infrequently-redrawn displays.
+ * A small HTML canvas driven as a Three.js texture — used for the PC's own
+ * baked-in details (case stickers, keycap legends) instead of a GLSL
+ * shader, since it's far cheaper to author and plenty fast for a handful of
+ * low-res, infrequently-redrawn textures.
  */
 export function createDynamicCanvasTexture(width: number, height: number): DynamicCanvasTexture {
   const canvas = document.createElement('canvas');
@@ -35,11 +35,11 @@ export function createDynamicCanvasTexture(width: number, height: number): Dynam
 }
 
 /**
- * A canvas texture that redraws itself at a capped rate via `useFrame` —
- * the scope waveform, PSU digits, and other small instrument screens all
- * use this instead of a per-frame shader, since a 128x96 canvas redrawn a
- * few times a second is effectively free next to the rest of the scene.
- * `animate: false` (prefers-reduced-motion) draws exactly once and stops.
+ * A canvas texture that redraws itself at a capped rate via `useFrame`,
+ * instead of a per-frame shader, since a small canvas redrawn a few times a
+ * second (or not at all) is effectively free next to the rest of the scene.
+ * `animate: false` (prefers-reduced-motion, or a texture baked once like the
+ * tower's stickers) draws exactly once and stops.
  */
 export function useAnimatedCanvasTexture(
   width: number,

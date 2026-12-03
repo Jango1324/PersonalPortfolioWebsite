@@ -10,8 +10,14 @@
   --pc-plastic: #d9cfb8;
   --pc-plastic-dark: #c7bb9e;
 
+  /* Landing headline palette — CLAUDE.md §3.5 "Typography" (Phase 2f). */
+  --headline: #ede6d6;
+  --headline-muted: #9a9486;
+  --headline-subtitle: #b8b2a4;
+
   --font-terminal: 'VT323', monospace;
   --font-ui: 'Space Grotesk', system-ui, sans-serif;
+  --font-headline: 'IBM Plex Mono', monospace;
 }
 
 * {

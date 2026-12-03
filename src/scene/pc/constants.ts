@@ -25,6 +25,28 @@ export const CRT_BEZEL = 0.05;
 export const CRT_SCREEN_CURVE = 0.012;
 export const CRT_STAND_HEIGHT = 0.03;
 
+/**
+ * The screen opening is 4:3 with rounded corners — CLAUDE.md §3 "Power-on
+ * framing" (Phase 2f) — fit within the bezel cutout at a true 4:3 ratio. The
+ * cutout (`CRT_WIDTH/HEIGHT` minus `CRT_BEZEL` on each side) is wider than
+ * 4:3, so width is the limiting dimension; the leftover sits as extra
+ * vertical bezel rather than distorting the ratio.
+ */
+const BEZEL_CUTOUT_WIDTH = CRT_WIDTH - CRT_BEZEL * 2;
+const BEZEL_CUTOUT_HEIGHT = CRT_HEIGHT - CRT_BEZEL * 2;
+export const CRT_SCREEN_WIDTH = Math.min(BEZEL_CUTOUT_WIDTH, BEZEL_CUTOUT_HEIGHT * (4 / 3));
+export const CRT_SCREEN_HEIGHT = CRT_SCREEN_WIDTH * (3 / 4);
+
+/**
+ * Layer used to exclude the CRT glass from the key spotlight's direct
+ * illumination — CLAUDE.md §3.5 "CRT glass: no hot specular glare" (Phase
+ * 2f). The main camera enables both layer 0 (everything) and this layer;
+ * only the key light is restricted to layer 0, so the glass (this layer
+ * only) renders and still picks up ambient/environment reflections, just
+ * never a direct specular hot-spot from the key.
+ */
+export const NO_KEY_LIGHT_LAYER = 1;
+
 // Keyboard + mouse, in front of the tower/CRT
 export const KEYBOARD_WIDTH = 0.46;
 export const KEYBOARD_DEPTH = 0.16;

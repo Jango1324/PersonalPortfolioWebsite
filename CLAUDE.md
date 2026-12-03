@@ -5,14 +5,21 @@ If a request conflicts with this file, ask before deviating.
 
 ## 1. Concept
 
-The whole site is a single **late-90s beige PC setup** — mid-tower case, 15" CRT monitor, beige
-keyboard, ball mouse — sitting on a desk in a dim room, rendered in real 3D. It represents
-Zhangir as both a **developer** and an **electrical engineer**. The visitor chooses how to explore:
+The whole site is a single **late-90s beige PC** — mid-tower case, 15" CRT monitor, cream
+keyboard, ball mouse on its own pad — floating as one small/medium, centred composition in a
+pure-black **studio-noir void**, lit like a product hero shot: one hard key light, a crisp rim,
+almost no fill. No desk, no room, no green haze — colour in the void comes only from the PC's own
+emissive details (LEDs, later the CRT screen). It represents Zhangir as both a **developer** and
+an **electrical engineer**.
 
-| Action on landing | Path | Shows |
-|---|---|---|
-| **"Power on"** (press the tower's power button) | Developer mode | HDD LED flickers, fan spins up, the CRT warms up (a white dot expands into a full raster), boot/POST sequence plays on the CRT, camera dollies into the CRT, cross-fade to a retro CRT-style **terminal**. An **8-bit portrait** of Zhangir lives in the terminal (`neofetch`). `exit` reverses the whole sequence. |
-| **"Open it up"** (click a screwdriver / the thumbscrews) | Engineering mode | Camera orbits to the tower's left side, 2–3 thumbscrews at the back spin out and drop, the side panel slides back and lifts away, revealing internals. **Each component = one hardware/engineering project.** Hover highlights + label, click opens a project panel. |
+Both paths share the same first beat, then branch:
+
+| Step | What happens |
+|---|---|
+| Landing | The PC floats down and settles centred in frame, small/medium (~30–35% of viewport height), at a slight ¾ yaw, idling (hover bob, sway, cursor-tilt). |
+| **Either button pressed** ("Power on" or "Open it up") | Shared **facing** beat: the overlay fades out, idle motion stops, and the PC rotates smoothly (~1.2s) to face the camera head-on (0° yaw). The camera itself never moves here — only the PC turns. |
+| **"Power on"** (after facing) | Developer mode: the power LED lights, the HDD LED flickers, the CRT degausses (a wobble "thunk") and warms up (bright dot → horizontal line → full raster), then a **continuous** camera dolly (no cut, no cross-fade) carries the view from the facing pose to a final framing where the CRT screen fills ~85% of the viewport. The terminal then **lives on the glass itself** — rendered into a canvas texture mapped onto the curved screen mesh, under a CRT shader (barrel curvature, scanlines, phosphor glow, RGB mask, flicker, a slow rolling band, corner vignette) with a separate reflective glass layer on top. Full command content ships in Phase 3/4; this phase builds the real in-screen rendering/input pipeline. An **8-bit portrait** of Zhangir will live in the terminal (`neofetch`). `exit` reverses the entire sequence — screen collapses to a line, then a dot, then off, camera pulls back, PC un-faces — back to the centred idle PC. |
+| **"Open it up"** (after facing) | Engineering mode: the CRT, keyboard and mouse slide away left/right into the dark and fade; the webcam detaches from the CRT and flies over to join the tower. The tower turns to a ¾ view of its left side, then **explodes radially around the motherboard like a CAD exploded assembly**, parts evenly spaced and never overlapping on screen — side panel far left (opaque, dimmed), thumbscrews lined up beside it, the rest of the parts (PSU, heatsink+fan, RAM, sound card, webcam) spaced generously around the centre, plus dimmer non-project parts (HDD, CD-ROM, floppy, GPU, cables). **No labels are visible by default.** Hovering a part lifts it slightly, outlines it, dims every other part to ~40%, and shows one CAD callout with a leader line (component name in small caps, the project title, "click to open"); click flies the camera to frame it and opens a project panel; drag orbits the assembly within limits and springs back; Esc / "Reassemble" reverses everything — parts re-seat, CRT/keyboard/mouse slide back — to the centred idle PC. |
 
 Visitors can switch modes at any time (terminal command `hardware`, or a "close panel / power off" button).
 
@@ -31,21 +38,28 @@ Visitors can switch modes at any time (terminal command `hardware`, or a "close 
 - Package manager: npm.
 - Dev OS: Windows. Scripts must be cross-platform (no bash-only scripts in package.json).
 
-## 3. The 3D PC
+## 3. The 3D PC — a floating hero in a void
 
-- **Build it procedurally from primitives** (rounded boxes via drei `RoundedBox`, cylinders, planes) in `src/scene/pc/`. CC0 low-poly GLB models (Poly Haven, Kenney, Quaternius, Sketchfab filtered to CC0) may be used for the tower, CRT, keyboard, oscilloscope or bench PSU where procedural geometry would be disproportionately fiddly — check each licence on its own page, list source URL + licence in the README "Credits" section, Draco/meshopt-compress, keep each file under 400 KB. A GLB tower's side panel, thumbscrews, power button, LEDs and internals must come in as (or be split into) separate named meshes, since they animate in Phase 6 — a monolithic single-mesh tower can't be used even if CC0. Where no suitable CC0 match exists, build that part procedurally instead and say so rather than reaching for a non-CC0 model. Everything else stays procedural, every component its own mesh/group with a name.
-- **Scale: 1 scene unit = 1 real metre.** Tower ~0.20 × 0.45 × 0.45 m, CRT ~0.38 m wide, keyboard ~0.46 m wide — every other prop at true size too, so the bench reads as an actual desk, not a diorama. Don't drift from this convention — it's what makes new props slot in at the right size without re-deriving one.
-- Look: **late-90s beige desktop setup** — mid-tower case, 15" CRT monitor, beige keyboard, ball mouse. Beige plastic `#D9CFB8` with slight yellowing and subtle generated-noise wear in the roughness map (roughness ~0.6) — never the flat "white clay" look. Black plastic for instrument bezels/cases, brushed metal for screws and knobs, PCB green `#1F6F4A` with gold pads, copper for coils and windings. Use clearcoat or a dim `<Environment>` preset (or a small HDRI) so beige plastic and CRT glass catch real reflections instead of reading flat.
-  - **Tower**: beige mid-tower, front bezel with power button + HDD LED (flickers on `poweringOn`) + reset button, 5.25" drive bays (CD-ROM, floppy) visible on the front, vent grille, a removable **side panel** and **2–3 thumbscrews** at the back as separate named meshes (Phase 6 unscrews them). Internals modelled now (not interactive until Phase 6, hidden behind the closed panel): motherboard, PSU, RAM sticks, CPU heatsink + fan, sound card + internal speaker, GPU, HDD, IDE ribbon cables.
-  - **CRT monitor**: ~15" beige CRT with a thick bezel, slightly curved dark glass, a brand badge, brightness/contrast knobs, and a **webcam clipped on top** (visible from the start, small idle servo pan) — this is the Pedestrian Detection project's camera, not a separate desk prop.
-  - **Keyboard + mouse**: beige keyboard (~0.46 m wide, tall keycaps, the usual function-row + numpad silhouette) and a beige ball mouse, both sitting on the desk in front of the tower/CRT.
-  - A badge/stickers nod (e.g. "UBC EE", a pixel lightning bolt, an "ESP32 inside" parody badge) and a sticky note reading "TODO: get co-op" go somewhere on the case — pick a spot that reads at the hero camera angle.
-- Scene: **a dense, lived-in electrical engineering bench at night** — layered and busy everywhere *except* a clear halo immediately around the PC, which stays the hero, centre-right of frame, tower + CRT filling roughly 40% of viewport width, keyboard and mouse in front of it. Thick wooden workbench top with a grey ESD mat (subtle grid + a coiled grounding cord) under the PC. Back wall: a full pegboard with tool silhouettes (pliers, wire strippers, flush cutters, screwdrivers, tweezers), a pinned schematic sheet, a pinned ESP32 pinout card, and hanging cable bundles; a shelf above it holds a labelled small-parts drawer organizer ("RES", "CAP", "LED", "M3", "ESP32"), filament spools, a cardboard box, and the 3D-printed turbine + robot wheel/intake (see easter eggs). A weak warm fill keeps the pegboard, schematic and shelf legible in silhouette — never an empty dark fog band across the top of frame. Fog fades only the far edges. Warm 2700K articulated desk lamp (two sprung arms) lighting the PC as the key light, cool blue window rim from back-right, low ambient — nothing important reads pure black.
-  - **Instruments** (the stars — each glows/animates, idle only, all disabled under `prefers-reduced-motion`), arranged to the PC's right, fully in frame, never stacked in front of each other: an oscilloscope (dark grey/blue body, real knob rows, BNC inputs with probe cables running to the breadboard, bright phosphor-green animated waveform — sine + square on CH1/CH2 — with a visible graticule and readable "CH1 5V"/"CH2 2V" labels, screen facing the camera tilted at most ~10°) sitting beside or above a bench PSU (~0.25 × 0.13 × 0.30 m, black/grey case, flickering 7-segment-style V/A readouts that don't tint the case), a digital multimeter with an LCD reading and draped leads, and a soldering station (iron in its coil stand, glowing tip, thin smoke wisp, brass tip cleaner) on the bench's back-left.
-  - **Easter-egg props** (hoverable, one-line jokes, nod to Zhangir's projects): a JPod prototype breadboard (ESP32 + glowing mini TFT + rotary encoder) front-left, a 3D-printed turbine/engine model and a robot wheel + intake with a UAE flag sticker on the shelf, a dark ceramic mug printed "it works on my machine" (small, kept out of the foreground), and scattered loose parts (resistors, M3 screws, a solder spool, a tape reel, a spudger, cable ties) — instance the repeated small ones, and don't let them clutter the foreground. (The Raspberry Pi's camera is now the CRT-mounted webcam, not a separate desk prop.)
-  - Performance budget for this scene: < 250k triangles total, < 150 draw calls (instance screws/resistors/other repeated parts, merge static geometry), textures ≤ 1024 px (KTX2 where available), ≥ 55 fps on a mid laptop at DPR 1.5. `?debug` shows a live draw-call/triangle counter (r3f-perf or similar) alongside the free camera.
-- Camera: fixed cinematic rig with gentle mouse parallax on landing (±2° max); `?debug` swaps in free OrbitControls and logs camera position/target so framing can be hand-tuned. Limited OrbitControls (clamped angles, no zoom-through) only in engineering mode.
-- Overlay: no bright prop or glow sits directly behind the headline/subtitle — keep the left scrim strong enough that busy scene content never fights with the text for attention.
+- **Asset licence rules.** Allowed: **CC0 and CC-BY 3.0/4.0 only.** Never use NC, ND, SA, "editorial", or unclear licences. Every external asset (model, texture, HDRI) gets an entry in `src/data/credits.ts` (title, author, source URL, licence, changes made) — surfaced in the README "Credits" section, a small "Credits" link on `/resume`, and a `credits` terminal command (wire the data now; the command itself ships in Phase 4). Never reproduce real album art, book cover art, or brand logos/trademarks anywhere in the scene.
+- **Build it procedurally from primitives** (rounded boxes via drei `RoundedBox`, cylinders, planes) in `src/scene/pc/`. Now that the room is gone, the hero's triangle budget is far more generous (~200k tris) — CC0/CC-BY GLB models (Poly Haven, Kenney, Quaternius, Sketchfab filtered to those licences) may still be used for the CRT, keyboard or mouse where a good one exists and procedural geometry would be disproportionately fiddly; check each licence on its own page, record the credit per the rule above, optimize with gltf-transform (meshopt, textures ≤ 2048 px, KTX2/WebP). The **tower stays procedural** regardless — its side panel, thumbscrews, power button, LEDs and internals must be separate named meshes, since they animate in Phase 6, and a monolithic downloaded mesh can't be used even under an allowed licence. Where no suitable match exists for the CRT/keyboard/mouse, build that part procedurally and say so rather than reaching for a disallowed model. Everything else stays procedural, every component its own mesh/group with a name.
+- **Scale: 1 scene unit = 1 real metre.** Tower ~0.20 × 0.45 × 0.45 m, CRT ~0.38 m wide, keyboard ~0.46 m wide — real-world size, carried over unchanged from the desk era. The void itself has no fixed scale constraint beyond that: it's an infinite black stage with a reflective floor directly under the PC, not a room to size against. Don't drift from the PC's own real-world dimensions — it's what makes any future part slot in at the right size without re-deriving one.
+- **The hero composition.** One floating arrangement: the CRT beside the tower, the keyboard in front, the ball mouse on its own small dark mousepad to the keyboard's right — composed as a single unit, not scattered props. It must look **premium under a spotlight**, because it's the only thing on screen. Cream/beige plastic `#D9CFB8` must read as **cream, not brown** — watch the lighting recipe (§3.5) and tone mapping for colour drift — with a slight yellowing gradient and subtle generated-noise wear in the roughness map (roughness ~0.6), never flat or uniform; add grime in seams (AO + roughness variation) and 1–2 scuffs. Brushed metal for screws and knobs, PCB green `#1F6F4A` with gold pads, copper for coils and windings. CRT glass gets a clearcoat plus an environment reflection so it doesn't read flat against the black.
+  - **Tower**: beige mid-tower, front bezel with power button + HDD LED (flickers on `poweringOn`) + reset button, 5.25" bay covers (CD-ROM with a tray seam, floppy drive with its own eject button), vent grille, screws and panel seams, an embossed generic badge (original design, e.g. "ZH-486" — never a real brand), back I/O with cables running to the CRT and keyboard. A removable **side panel** and **2–3 thumbscrews** at the back stay separate named meshes (Phase 2d explodes them; Phase 6 brings the full teardown polish). Internals modelled now and exploded in Phase 2d's "Open it up" (motherboard, PSU, RAM sticks, CPU heatsink + fan, sound card + internal speaker, GPU, HDD, IDE ribbon cables).
+  - **CRT monitor**: ~15" beige CRT with curved, bulging glass (environment reflection + clearcoat), a thick rounded bezel, a deep tapered back with vent slots, control buttons + knobs under the screen, a tilt/swivel stand, and a **webcam clipped on top** (visible from the start, small idle servo pan; detaches and joins the tower during "Open it up") — this is the Pedestrian Detection project's camera.
+  - **Keyboard + mouse**: beige keyboard (~0.46 m wide) with sculpted keycap legends (a canvas/atlas texture, not blank caps), function row, numpad, LED indicators, and a coiled cable; a beige ball mouse with its own cable, resting on a small dark mousepad mesh of its own (not just bare void) to the keyboard's right.
+  - A badge/stickers nod (e.g. "UBC EE", a pixel lightning bolt, an "ESP32 inside" parody badge) goes somewhere on the case — pick a spot that reads at the hero camera angle. No sticky note or desk-dependent prop — nothing sits beside the PC in the void.
+  - Hero budget: up to ~200k triangles, textures ≤ 2048 px for the CRT/tower, total 3D assets < 4 MB.
+- **The full void.** Pure `#000` background, no fog, no ground plane, no reflective floor, no contact shadow — nothing in frame but the PC and the light that hits it (the floor/`MeshReflectorMaterial`/`ContactShadows` setup from Phases 2b-2d is removed, not just hidden). A few dust motes drift inside the key light's beam only — sparse, instanced, off entirely under `prefers-reduced-motion`.
+- **Framing.** Camera pulled back further than Phase 2d so the PC occupies ~22-25% of viewport height. The PC's bounding box is centred at the exact viewport centre - computed from the actual 3D bounding box (e.g. `Box3.setFromObject`), not eyeballed - both horizontally and vertically; the headline/buttons sandwich it top and bottom without ever shifting its position. Same centring rule on mobile (390x844), where the PC reads at ~70% of the viewport width.
+- **Cinematic lighting — "top spotlight + rim" (Phase 2f repositioning)** (see §3.5 for the full recipe): one hard warm-white (~4000K) key from **front-left** (tuned to ~35° up / ~65° to the side — see §3.5 for why that's steeper-to-the-side than the original ~45°/~55° target) — not directly overhead — so it actually lights the front faces of the tower, CRT bezel and keyboard with a clear light→shadow falloff, narrow cone, with a visible soft volumetric beam that fades into black - built so it never reads as a flat camera-facing shape (the Phase 2c/2d attempts at a simple cone mesh had exactly that failure mode; use drei's volumetric SpotLight helper or a shader-based cone with noise, not a plain meshBasicMaterial cone). The beam is angled/clipped so it is only visible in the gap between the editorial chrome (the rules/wordmarks/info row, now full-width edge-to-edge rather than a narrow centred block) and the PC, never crossing them (§3 "Layout"). Two crisp cool-white rims trace the silhouette's edges **asymmetrically**: a strong one from behind-right, a weaker one from behind-left. **(Phase 2g)** The key is aimed at the CRT/tower's own mid-height, not the keyboard/floor, with a gradual falloff toward the base — the Phase 2f keyboard bounce light is removed entirely, since it produced a blown-out hot spot at the tower's base rather than a soft fill. No separate fill beyond a very low hemisphere light, if any - shadow sides fall almost to black but keep their form via self-shadowing. No coloured rim, no green haze anywhere in the lighting - green appears only from the PC's own emissive LEDs (and the CRT screen, once rendered). The CRT glass gets no hot specular glare from the key light — exclude it from the key's influence and give it only a faint fixed environment-strip reflection instead. Postprocessing (via the already-installed `@react-three/postprocessing`): AgX tone mapping on the `Canvas`, subtle bloom scoped to LEDs only (not a general luminance-threshold bloom that catches the whole key-lit beige, which washes out the cream read), light vignette, light film grain. No heavy depth of field. The beige must still read as cream, not brown, exactly where the key light hits it - verify with a screenshot.
+- **Entrance — "float down & settle"** (`usePcEntrance`/`usePcIdle` in `IntroCamera.ts`, reusing the skip/session/fallback/StrictMode-safe skeleton; see the lesson in §10/memory about the StrictMode "already started" guard — don't reintroduce it): total black → the spotlight flickers on (2 quick flickers, then steady) over ~0.4 s → the PC group descends from above the frame over ~2.8 s, ease-in-out, with a slow quarter-turn ending centred at its ¾ idle angle, a tiny overshoot, then settles. The rim light fades up as it arrives; the contact shadow grows and sharpens as it approaches the floor. The overlay fades in only once it settles. Same rules as before: skippable by click/key/scroll, once per session (`sessionStorage`, try/catch), `?intro` forces a replay, `prefers-reduced-motion` → appears already settled with no motion at all.
+- **Idle** (once settled, mode `idle`): a hover bob (±1 cm, ~4 s period) and a slow yaw sway of a few degrees on the PC group; it tilts slightly toward the cursor (max ~4°, damped — no dragging, always framed). The power LED pulses; the CRT stays dark until `poweringOn`. `?debug` swaps in free OrbitControls (clamped, no zoom-through) and logs camera position/target so framing can be hand-tuned; the idle motions pause while `?debug`'s OrbitControls are in use, and also pause for the entire duration of every transition below (`facing` onward) — see §4.
+- **Shared "facing" beat** (mode `facing`, triggered by either button): overlay fades out, idle motion stops, the PC group rotates smoothly (~1.2s, ease-in-out) from its ¾ idle yaw to 0° (facing the camera head-on). The camera does not move. On completion the mode branches into `poweringOn` or `exploding`.
+- **"Power on" path** (modes `poweringOn` → `booting` → `terminal`; the full in-screen rendering/input pipeline is real this phase, terminal *command content* stays a stub until Phase 3/4): power LED switches to its "on" look, the HDD LED flickers more actively, the CRT degausses (a wobble "thunk"), then warms up (bright dot → horizontal line → full raster), then boot text appears on the glass. A single **continuous** camera move (~2.2s, ease-in-out, no cut/fade) carries the view from the facing pose to a final framing where the **CRT screen opening sits centred exactly in the viewport, the bezel visible by an even margin on every side**, and the tower/stickers end up out of frame or visibly darkened — never a half-visible case edge competing with the screen. The screen opening itself is **4:3 with rounded corners** (a rounded-rect mask in the screen geometry/shader, not a flat rectangular plane). While powered on, the key light's influence on the glass layer is faded to zero (or the glass is excluded from it outright via layers) so there is **no elliptical glare** across the screen — screen content must stay fully clear and legible, this is a bug class to watch for, not a look. The terminal itself renders into a high-resolution canvas texture (≥2048×1536) mapped onto the curved screen mesh, composited through a CRT shader — barrel curvature, scanlines, phosphor glow/bloom, a subtle RGB mask, gentle flicker, a slow rolling band, corner vignette — plus a separate glass layer on top with faint environment reflections only (no live key-light specular). Input: a visually hidden, auto-focused `<textarea>` captures typing (clicking/tapping the screen focuses it); a visually-hidden but screen-reader-reachable DOM mirror with `aria-live="polite"` announces terminal output; clickable links are hit-tested by raycasting into the screen mesh's UV space. Text renders at a size legible at 1440×900 (≥18px-equivalent on the canvas, accounting for the texture's resolution and the screen's apparent size). On portrait mobile the screen framing adapts to the viewport width, and a "plain text mode" toggle swaps to a full DOM terminal fallback for accessibility/readability. `exit` reverses the entire chain — screen collapses line → dot → off, the camera pulls back continuously to the facing pose, the PC un-faces — landing back in `idle`.
+- **"Open it up" path** (modes `exploding` → `exploded` → `focus`): CRT, keyboard and mouse slide left/right off into the dark and fade; the webcam detaches from the CRT and flies to the tower assembly. The tower turns to a ¾ view of its left side, then explodes **radially around the motherboard**, staggered (~1.6s, ease-out), CAD-style — but **compact** (Phase 2f): each part moves only **~1-1.5× its own size** along a clean axis from its assembled position, not a wide scattershot spread, so the exploded assembly still reads as one recognisable PC-shaped cluster, centred, filling **~70% of the viewport**. The side panel slides just past the left edge of the case (not a huge slab across the screen); the thumbscrews hover in a neat row beside it. PSU/heatsink+fan/RAM/sound card/webcam space out around the centre (fan spinning), motherboard stays as the central plane; non-project parts (HDD, CD-ROM, floppy, GPU, ribbon cables) explode too, dimmer and not clickable, showing only their component name (never a project title) if labelled at all — nothing ever reads as near-black, every part stays clearly legible. Over the first ~1s of the explode, lighting transitions from the idle recipe to an **inspection-table look**: the idle key/rim dim down as a large soft white overhead "softbox" (a very wide-angle, high-penumbra spotlight — cheaper than a `RectAreaLight` and avoids its shader-recompile cost on every part's material; see `ExplodeLighting.tsx`) fades up over the assembly, together with crisp cool rims, plus a faint low-opacity blueprint grid (thin lines, radial alpha fade) appearing beneath the assembly; this reverses cleanly on "Reassemble". Camera frames the whole assembly with ~10% margin. **No labels are visible by default.** Hovering a part lifts it slightly toward the camera, gives it a thin warm outline, dims every other part to ~40%, and shows exactly one **terminal-style callout** (Phase 2g — replaces the earlier CAD-style yellow box), clamped inside the viewport and never overlapping the hovered part, with a 1px dashed leader line (off-white for a project part, a more muted tone for a non-project one): IBM Plex Mono 13px, off-white, no fill (or a 1px off-white-at-30%-opacity border), max-width 280px. A project part reads as three lines — `> /dev/motherboard`, the project title ("UAE National Robotics Team"), and `[ENTER] open_` with a blinking green block cursor; a non-project part (never clickable) reads as one line only — `> /dev/hdd0  ide hard disk` — no project title, no ENTER hint. Touch: first tap = hover state, second tap = open (non-project parts only ever hover, never open). Click (or second tap) → camera flies to frame the part, `focusPart(id)` opens the project panel (stub content from `src/data` is fine, mode `focus`); drag → limited orbit (±35° yaw, ±15° pitch) that springs back when released; Esc / "Reassemble" → panel closes, parts re-seat in reverse, lighting reverses to the idle recipe, CRT/keyboard/mouse slide back, landing in `idle`. Keyboard: Tab cycles parts, Enter opens.
+- **Reduced motion**: every rotation/dolly/explode above collapses to a short cross-fade instead of a tween; the exploded view simply appears already exploded; no idle bob/sway/tilt anywhere.
+- **Layout — editorial poster grid (Phase 2g)**: full-bleed, top to bottom — a thin 1px off-white rule at 25% opacity; a **giant custom dot-matrix wordmark** reading "MEIRBEK ZHANGIR" (desktop: one line, full viewport width edge to edge; mobile ≤600px: "MEIRBEK" / "ZHANGIR" stacked so the dots stay legible); another rule; an **info row** (small-caps IBM Plex Mono 12px, off-white at 70%) — left "ELECTRICAL ENGINEERING @ UBC · DEVELOPER", centre "● SYSTEM IDLE" (the dot pulses), right "KELOWNA, BC" followed by the sound toggle as a small text link; the PC's **middle band** (no DOM content — the 3D canvas shows through, camera re-aimed so the PC sits centred in this band and never overlaps the wordmarks, §3 "Framing"); an **action row** with "Power on" at the left and "Open it up" at the right (small mono caps, 1px border, phosphor green only on hover/focus); a rule; a second giant dot-matrix wordmark reading "PERSONAL WEBSITE" (same responsive rule); a final rule. **"Skip → plain résumé" stays pinned, vertically centred on the right edge, always visible in every mode** — both the top and bottom edges are now a full-bleed wordmark, so a literal corner would overlap it at every breakpoint; CLAUDE.md §1's non-negotiable recruiter escape hatch is the one piece of chrome that does *not* fade with the rest of the idle overlay. Everything else (both wordmark rows, the rules, the info row, the action row) fades together when leaving `idle` and returns when idle resumes — see §3.5 "Typography" for the dot-matrix wordmark itself.
+- **Performance budget**: idle composition < 120 draw calls; exploded teardown view < 140 draw calls; ≥ 60 fps at DPR 1.5; first frame interactive < 3 s. `?debug` shows a live draw-call/triangle counter (r3f-perf or similar) alongside the free camera.
 - Components inside (each a named group with a hitbox):
 
 | Component mesh | Project | Idle detail |
@@ -57,9 +71,9 @@ Visitors can switch modes at any time (terminal command `hardware`, or a "close 
 | PSU (power supply unit) | **About / Education** (UBC Electrical Engineering, what powers me) | charge indicator |
 | RAM sticks | **Skills** (hardware + software) | — |
 
-Also modelled, not yet interactive: HDD, CD-ROM, floppy drive, GPU, IDE ribbon cables — set dressing inside the case until a later phase gives them a project too.
+Also modelled, exploded alongside the rest but dimmer and not clickable: HDD, CD-ROM, floppy drive, GPU, IDE ribbon cables — set dressing until a later phase gives them a project too.
 
-Interaction: hover → outline (drei `Outlines` or emissive bump) + floating label (`Html`); click → camera eases toward the part, side panel slides in with project details. Esc / close returns.
+Interaction (mode `exploded`/`focus`): nothing is labelled by default; hover → part lifts slightly + warm outline (drei `Outlines` or emissive bump) + every other part dims to ~40% + one CAD callout with a leader line (component name, project title, "click to open"), clamped on-screen and never overlapping the part; click → camera flies to frame the part, side panel slides in with project details (`focusPart(id)`); touch: first tap hovers, second tap opens; drag → limited orbit of the whole exploded assembly (±35° yaw, ±15° pitch), springs back on release; Esc / close returns to `exploded`, "Reassemble" reverses all the way to `idle`.
 
 ## 3.5 Design system (decided — do not change without asking)
 
@@ -80,14 +94,38 @@ Interaction: hover → outline (drei `Outlines` or emissive bump) + floating lab
 - Text contrast must pass WCAG AA on the résumé page. On that page, use `--accent` for links and accents only, never for body text.
 
 **Typography:**
-- **VT323** for the terminal, boot screen, loading screen, 3D labels and the 404 page. Use a large base size (~22px), because VT323 runs small.
-- **Space Grotesk** for overlay UI buttons, the project panel and the `/resume` page.
-- Self-host both with @fontsource and preload VT323.
+- **Dot-matrix wordmark (Phase 2g, replaces the Phase 2f IBM Plex Mono headline)**: the landing
+  name ("MEIRBEK ZHANGIR") and tagline ("PERSONAL WEBSITE") are each a custom, original 5×7
+  dot-matrix glyph grid — never Nothing's NDot font or any other third-party dot font — rendered
+  as SVG circles, off-white `#EDE6D6`, sized so each wordmark spans the full viewport width edge
+  to edge (letters condensed, inter-letter gap ~20% of dot size). Unlit dots (every cell in a
+  letter's 5×7 box that isn't part of the glyph) sit at a flat 6% opacity so the grid is always
+  faintly visible, even before it's scanned in. On first load the dots "power on" like LEDs in a
+  fast left-to-right scan with a slight random stagger (~1.2s total), roughly synced with the
+  PC's float-down; leaving `idle` later reverses the scan (right-to-left power-off) together with
+  the rules fading, and returning to `idle` scans it back in. The wordmark SVGs are
+  `aria-hidden`; the real text lives once each in a visually-hidden `<h1>`/`<p>` instead.
+  `prefers-reduced-motion`: no scan, dots appear at their final state instantly. Mobile (≤600px):
+  each wordmark's two words stack onto their own line ("MEIRBEK" / "ZHANGIR", "PERSONAL" /
+  "WEBSITE") so the dots stay large enough to read — see §3 "Layout".
+- **IBM Plex Mono (500 weight)**, small-caps, 12px, off-white at 70% opacity, for the info row
+  (role/status/location) between the top wordmark and the PC; small mono caps for the action-row
+  buttons.
+- **VT323** stays inside the terminal only (boot screen, loading screen, 3D labels, the 404
+  page). Large base size (~22px), because VT323 runs small.
+- **Space Grotesk** for overlay UI buttons — off-white text, a 1px `#EDE6D6` border at 40%
+  opacity, no fill; phosphor green `--accent` appears only on hover/focus and for cursors, never
+  as the resting state — plus the project panel and the `/resume` page.
+- Self-host all three (IBM Plex Mono, VT323, Space Grotesk) with @fontsource and preload VT323.
 
-**CRT effect: medium.**
-- Visible scanlines (~0.15 opacity), phosphor text glow, slight barrel curvature and vignette.
-- Flicker only during boot and transitions, never while the user is reading.
-- Turn it all off with `prefers-reduced-motion` or the `crt off` command.
+**CRT effect: medium, now rendered on the actual 3D screen (§3 "Power on path").** The terminal
+is no longer a full-viewport DOM overlay — it's a canvas texture mapped onto the curved CRT mesh,
+shaded in real time:
+- Barrel curvature, visible scanlines (~0.15 opacity), phosphor text glow/bloom, a subtle RGB
+  mask, a slow rolling band, and a corner vignette baked into the shader, not CSS.
+- Flicker only during boot/degauss and transitions, never while the user is reading.
+- Turn it all off with `prefers-reduced-motion`, the `crt off` command, or the "plain text mode"
+  toggle (which also swaps in a full DOM terminal fallback — see §3 "Power on path").
 
 **Tone: FULL FUN** (but the `/resume` page stays strictly professional). Lean into jokes and secrets:
 - More terminal easter eggs: `sudo hire-me`, `rm -rf /`, `coffee`, `ls -a` (reveals hidden `.secrets`), `cowsay`, `matrix` (rain effect), `fortune` (EE/dev jokes), `snake` (playable mini-game in the terminal), `konami` (Konami code anywhere unlocks a "turbo" mode where the fan spins like a jet engine), `ping recruiter`, `uptime`, `whois zhangir`, `make coffee`, `git blame` (blames the intern).
@@ -98,28 +136,89 @@ Interaction: hover → outline (drei `Outlines` or emissive bump) + floating lab
 
 **Sound:**
 - SFX only: boot chime, HDD seek clicks, fan whirr, screw pings, panel clunk, keyboard clicks while typing in the terminal.
-- **Off by default**, with a speaker toggle in the corner. Remember the choice in localStorage, wrapped in try/catch.
+- **Off by default**, with a speaker toggle — a small text link in the landing info row (Phase 2g; previously its own pinned corner button). Remember the choice in localStorage, wrapped in try/catch.
 - Keep each file < 100 KB, preferably synthesized with WebAudio where possible.
+
+**Lighting recipe (the full void, §3) — "top spotlight + rim" (Phase 2f repositioning).**
+Deliberately desaturated and almost monochrome: the only colour in the frame should come from
+the PC's own emissive details, never from a tinted light. Checked against a screenshot, not just
+numbers — the beige plastic must read as `#D9CFB8` cream, not brown.
+- **Key**: one hard warm-white spotlight (~4000K, e.g. `#fff1e0`) from **front-left** — not
+  directly overhead (Phase 2e-A's purely-overhead key left the front faces of the
+  tower/CRT/keyboard under-lit; an angled key gives them a clear light→shadow falloff). The
+  original target was ~45° to the side/~55° up; the shipped value is ~65° to the side/~35° up,
+  found by projecting the light→target segment through the actual idle camera matrix at
+  1440×900 (`sceneConstants.ts`'s `CAMERA_BASE_POSITION`/`CAMERA_LOOK_TARGET`) and the
+  headline's own screen position (`Landing.module.css`) — the steeper/more-overhead angles all
+  re-projected the beam back through the text block at some point along its length, violating
+  the "never passing behind the text" rule below. With a **visible** soft volumetric beam fading
+  into black — drei's volumetric
+  `SpotLight` helper, or a shader-based cone with noise, so it never reads as a flat
+  camera-facing shape (a plain `meshBasicMaterial` cone was tried in Phases 2c/2d and looked
+  like a solid wedge from most angles; the shader-based one still bled through the exploded-view
+  camera angle in Phase 2e-A until its opacity was tied to `explode` — watch for both failure
+  modes). The beam must be angled/clipped so it's only visible in the gap between the editorial
+  chrome (Phase 2g: the full-width rules/dot-matrix wordmarks/info row, re-verified since this
+  zone is now edge-to-edge rather than the old narrow centred headline block) and the PC, never
+  crossing it. The thing that flickers on at the start of the entrance. **(Phase 2g)** The target
+  itself is aimed at the CRT/tower's own mid-height rather than keyboard/floor height, so the
+  light falls off gradually toward the base instead of raking it.
+- **Rim ×2, asymmetric**: crisp cool-white lights (~6500K, e.g. `#dbe8ff`) from **back-right
+  (strong)** and **back-left (weaker)**, tracing the silhouette's edges on both sides with a
+  clear strong/weak read rather than the identical pair from Phase 2e-A. Fade up as the PC
+  arrives during the entrance. No colour tint on either.
+- **Bounce**: removed entirely (Phase 2g) — the Phase 2f warm point light under the keyboard was
+  producing a blown-out hot spot at the tower's base rather than a soft fill; the retargeted key
+  (above) handles the base's gradual falloff on its own.
+- **Fill**: none beyond a very low hemisphere light, if any — shadow sides fall almost to black
+  but keep their form thanks to self-shadowing, not a filled-in ambient wash. No separate
+  "kicker", no coloured ambient.
+- **Accent**: the PC's own emissive details (power LED pulse, HDD LED flicker, the CRT glow once
+  rendered) are the *only* source of colour (green, red) in the whole frame — small point lights
+  or pure emissive materials, same as before.
+- **CRT glass**: no hot specular glare from the key light — exclude the glass layer from the key
+  light's influence (material/layers, or fade the key's effect on it to zero once `poweringOn`)
+  and use only a faint fixed environment-strip reflection instead. An elliptical glare blown out
+  across the screen is a bug, not a look — see §3 "Power-on framing".
+- Nothing on the PC itself ever falls to pure black — only the void around it is pure black.
+  Bloom is scoped to LEDs only, not a general luminance-threshold pass (which would also bloom
+  the key-lit beige and wash out the cream read). Tone mapping: AgX on the `Canvas` — verify it
+  renders the plastic as cream rather than brown with a screenshot before calling it done.
 
 ## 4. State machine (zustand, `src/state/store.ts`)
 
 ```
-mode: 'loading' | 'idle' | 'poweringOn' | 'booting' | 'terminal'
-    | 'orbiting' | 'unscrewing' | 'teardown' | 'focus'
+mode: 'loading' | 'idle' | 'facing' | 'poweringOn' | 'booting' | 'terminal'
+    | 'exploding' | 'exploded' | 'focus'
 focusedPart: PartId | null
 soundOn: boolean   // default false
 ```
-`orbiting` replaces the old laptop-flip step: the camera moves to the tower's left side instead
-of the whole object flipping over. Transitions are only triggered through store actions
-(`powerOn()`, `openUp()`, `focusPart(id)`, `back()`, `reset()`), and each action plays/reverses
-its GSAP timeline. Never drive mode from inside components ad hoc. Ignore input while a
-transition is running.
+
+Flow (both paths share the same first step out of `idle`):
+
+```
+idle ──(powerOn() or openUp())──> facing ──┬─(was powerOn)─> poweringOn ─> booting ─> terminal
+                                            └─(was openUp)──> exploding ──────────────> exploded ──> focus
+```
+
+Every arrow reverses: `exit()`/`shutdown` from `terminal` plays the power-on chain backward
+(dolly out, CRT cools, un-face) straight to `idle`; `back()` from `focus` returns to `exploded`;
+"Reassemble" (or `back()`/Esc from `exploded`) plays the explode chain backward (parts re-seat,
+CRT/keyboard/mouse slide back, un-face) straight to `idle`. `facing` remembers which path it was
+entered for (set alongside the mode, not inferred) so it knows which chain to continue into once
+the rotation finishes.
+
+`facing`, `poweringOn`, `booting`, and `exploding` are **transient**: input is ignored and the
+idle bob/sway/cursor-tilt stay paused for their entire duration, including during a reverse play.
+`terminal`, `exploded`, and `focus` are **settled** interactive states. Transitions are only
+triggered through store actions (`powerOn()`, `openUp()`, `focusPart(id)`, `back()`, `reset()`),
+and each action plays/reverses its GSAP timeline. Never drive mode from inside components ad hoc.
 
 ## 5. Developer mode — the terminal
 
-- After boot, camera dollies into the screen, then **cross-fade to a full-viewport DOM terminal** (crisp text, selectable, accessible, works on mobile). Keep a faint CRT effect: scanlines, slight curvature/vignette, phosphor glow (CSS only). Respect `prefers-reduced-motion` (no flicker).
-- Boot sequence (on the 3D screen, ~3s, skippable with any key): fake BIOS POST → "ZHANGIR-OS v1.0" → memory check counting up → `login: guest`.
-- Custom terminal component (not xterm.js) in `src/terminal/`. Features: command history (↑/↓), Tab autocomplete, `Ctrl+L` clear, clickable command suggestions, typed-out output for first message only.
+- **The terminal lives on the 3D CRT screen itself** (§3 "Power on path"), not a DOM overlay: a canvas texture is composited through the CRT shader and mapped onto the curved screen mesh, with a continuous camera move carrying the view in rather than a cut/cross-fade. Respect `prefers-reduced-motion` (no flicker) and offer the "plain text mode" toggle as a full DOM terminal fallback for anyone who needs it (same command set, same data source).
+- Boot sequence (rendered into the same canvas texture, ~3s, skippable with any key): fake BIOS POST → "ZHANGIR-OS v1.0" → memory check counting up → `login: guest`.
+- Custom terminal component (not xterm.js) in `src/terminal/`, shared between the in-CRT canvas renderer and the plain-text DOM fallback so command logic lives once. Features: command history (↑/↓), Tab autocomplete, `Ctrl+L` clear, clickable command suggestions (hit-tested via UV raycast on the CRT mesh, or real DOM links in plain-text mode), typed-out output for first message only. Input capture: a visually hidden, auto-focused `<textarea>` behind the CRT view; a visually-hidden `aria-live="polite"` DOM mirror of the output for screen readers.
 - Commands (all content comes from `src/data/`):
   - `help` — list commands
   - `whoami` — one-paragraph bio
@@ -130,7 +229,7 @@ transition is running.
   - `resume` — download PDF (`/public/Zhangir_Meirbek_Resume.pdf`)
   - `contact`, `github`, `linkedin` — print + open links
   - `theme <name>` — switch among 6 terminal colour themes (nod to JPod's 6 themes): green, amber, ice, synthwave, matrix, paper
-  - `hardware` — exit to engineering mode (CRT powers off, camera orbits to the tower's side)
+  - `hardware` — exit to engineering mode (CRT powers off, the PC un-faces and explodes into the teardown view)
   - `exit` / `shutdown` — power off, back to the idle PC
   - Easter eggs: see §3.5 (full-fun list), plus `crt on|off`
   - Unknown command → `command not found: x. Type 'help'.`
@@ -175,27 +274,33 @@ Project media goes in `public/projects/<slug>/` (photos, short muted looping MP4
 - Sound: off by default, toggle in corner. Assets tiny (<100 KB each).
 - SEO: titles/meta/OG image per route; `/resume` is the indexed content.
 - No console errors. `npm run build` and `npm run lint` must pass before any commit.
+- **Asset licensing**: only CC0 / CC-BY 3.0 / CC-BY 4.0 external assets, ever — no NC/ND/SA/editorial/unclear licences. Every one gets a `src/data/credits.ts` entry (title, author, source URL, licence, changes made), surfaced in the README "Credits" section and a "Credits" link on `/resume`; the data is wired in Phase 2b even though the `credits` terminal command itself ships in Phase 4. No real album art, book covers, or brand logos/trademarks anywhere in the scene.
+- **Entrance animation** (first load only): total black → spotlight flickers on → the PC descends from above and settles centred into its idle pose over ~2.8s with a quarter-turn, overlay fades in on arrival (§3 "Entrance"). Skippable (click/key/scroll), once per session (`sessionStorage`, try/catch), off entirely under `prefers-reduced-motion` (appears already settled), replayable via `?intro`.
+- **Mode transitions** (facing, power-on dolly, explode/reassemble — §3): every rotation/dolly/explode collapses to a short cross-fade under `prefers-reduced-motion` instead of playing the full tween; the exploded view simply appears already exploded. Ignore input for a transition's whole duration, forward or reverse (§4).
 
 ## 9. Repo layout
 
 ```
 src/
-  app/            App.tsx, routes, layout, overlay UI (buttons, mode switch, sound toggle, skip link)
+  app/            App.tsx, routes, layout, overlay UI (buttons, mode switch, sound toggle, skip link),
+                  DotMatrixWordmark.tsx, dotMatrixFont.ts
   state/          store.ts
-  data/           profile.ts, projects.ts, experience.ts, skills.ts
-  scene/          Scene.tsx, Desk.tsx, Lighting.tsx, CameraRig.tsx
-    pc/           Tower.tsx, SidePanel.tsx, Thumbscrews.tsx, CRT.tsx, Keyboard.tsx, Mouse.tsx,
-                  Webcam.tsx, constants.ts
+  data/           profile.ts, projects.ts, experience.ts, skills.ts, credits.ts
+  scene/          Scene.tsx, Void.tsx, Lighting.tsx, CameraRig.tsx, IntroCamera.ts
+    pc/           PC.tsx, Tower.tsx, SidePanel.tsx, Thumbscrews.tsx, CRT.tsx, Keyboard.tsx,
+                  Mouse.tsx, Webcam.tsx, Hotspot.tsx, Hotspot.module.css, constants.ts
     parts/        SoundCard.tsx, HeatsinkFan.tsx, Motherboard.tsx, Psu.tsx, Ram.tsx, Hdd.tsx,
                   CdromDrive.tsx, FloppyDrive.tsx, Gpu.tsx, RibbonCables.tsx, Hotspot.tsx
     timelines/    powerOn.ts, openUp.ts, focus.ts
-  terminal/       Terminal.tsx, commands/*.ts, themes.ts, Avatar.tsx, BootScreen.tsx
+  terminal/       Terminal.tsx, CrtTerminalTexture.tsx, commands/*.ts, themes.ts, Avatar.tsx,
+                  BootScreen.tsx, PlainTextTerminal.tsx
   panels/         ProjectPanel.tsx
   pages/          ResumePage.tsx
   fallback/       Lite.tsx
 scripts/pixelate.mjs
 assets-src/       (raw inputs, not shipped)
 public/           avatar/, projects/, resume pdf, og.png, favicon
+docs/             model-shortlist.md (CC0/CC-BY scouting notes, not yet integrated — CLAUDE.md §3)
 ```
 
 ## 10. Working rules for Claude Code

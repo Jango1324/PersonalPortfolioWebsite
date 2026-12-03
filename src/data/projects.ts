@@ -64,7 +64,7 @@ export const projects: Project[] = [
       'Roadmap: direct SD playback, Bluetooth A2DP, album art',
     ],
     links: { github: 'https://github.com/Jango1324' },
-    componentMesh: 'speaker',
+    componentMesh: 'soundCard',
     idleDetail: 'speaker cone pulses subtly',
   },
   {
@@ -82,7 +82,7 @@ export const projects: Project[] = [
       'GPIO servo camera repositioning; simulated traffic logic (vehicle RED / pedestrian WALK)',
       'End-to-end sense → decide → actuate pipeline',
     ],
-    componentMesh: 'camera',
+    componentMesh: 'webcam',
     idleDetail: 'tiny red LED blinks',
   },
   {
@@ -99,7 +99,7 @@ export const projects: Project[] = [
       'Integrated into team’s full helicopter assembly',
       'Ran team meetings and design docs',
     ],
-    componentMesh: 'fan',
+    componentMesh: 'heatsinkFan',
     idleDetail: 'fan spins; speeds up on hover',
   },
   {

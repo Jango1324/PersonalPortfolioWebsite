@@ -12,8 +12,22 @@ export interface Person {
 
 export type ProjectCategory = 'software' | 'hardware';
 
-/** Hardware projects map onto one named mesh group inside the 3D PC teardown (CLAUDE.md §3). */
-export type PartId = 'speaker' | 'camera' | 'fan' | 'motherboard' | 'battery' | 'ram';
+/** Hardware projects map onto one named mesh group inside the 3D PC teardown (CLAUDE.md §3).
+ * The non-project set-dressing ids (`gpu`/`hdd`/`cdromDrive`/`floppyDrive`/`ribbonCables`) are
+ * included too, purely so `Hotspot`'s shared `hoveredPart` plumbing can address them — they never
+ * resolve to real content via `getPartContent` (Phase 2g's hover-only device callouts). */
+export type PartId =
+  | 'soundCard'
+  | 'webcam'
+  | 'heatsinkFan'
+  | 'motherboard'
+  | 'psu'
+  | 'ram'
+  | 'gpu'
+  | 'hdd'
+  | 'cdromDrive'
+  | 'floppyDrive'
+  | 'ribbonCables';
 
 export interface ProjectLinks {
   github?: string;

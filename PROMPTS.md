@@ -53,25 +53,32 @@ framing at 1440×900 and 390×844.
 ## Phase 3: "Power on" → boot → terminal
 
 ```
-Implement the powerOn timeline (src/scene/timelines/powerOn.ts) with GSAP:
-power button press → front-panel HDD LED flickers → fan spins up → the CRT warms up
-(a white dot expands into a full raster) → BootScreen (BIOS POST, ZHANGIR-OS v1.0,
-memory count, login: guest) rendered onto the CRT → camera dolly into the CRT →
-cross-fade to a full-viewport DOM terminal (§5). Any key skips the boot. Input is
-locked during transitions. The `exit` command must play the timeline in reverse
-cleanly (CRT raster collapses back to a dot, fan spins down). Use a stub Terminal
-for now that only supports `help` and `exit`.
+Phase 2e-A already built the real facing rotation, the power-LED/HDD-LED/degauss/CRT-warm-up
+beats, the continuous camera move into the CRT, and the full in-screen rendering pipeline
+(canvas texture -> CRT shader -> curved screen mesh, hidden-textarea input, aria-live
+mirror, UV-raycast link clicks, plain-text-mode fallback — src/scene/timelines/powerOn.ts,
+src/terminal/CrtTerminalTexture.tsx, states 'facing' -> 'poweringOn' -> 'booting' ->
+'terminal'). This phase fills in the actual content drawn into that canvas, it doesn't
+rebuild the rendering/input pipeline: replace the placeholder boot text with the real
+sequence (fake BIOS POST, "ZHANGIR-OS v1.0", memory check counting up, "login: guest"),
+any key skips it, then hand off to the full terminal from §5. `exit` must still reverse
+the whole Phase 2e-A chain cleanly (screen collapses line -> dot -> off, camera pulls back
+continuously, PC un-faces, idle motion resumes) — don't regress that. Terminal starts with
+just `help`/`exit`/`neofetch`; Phase 4 builds the rest of the command set.
 ```
 
 ## Phase 4: The terminal itself
 
 ```
-Build the full terminal from §5: all commands, data-driven from src/data,
-history (↑/↓), Tab autocomplete, Ctrl+L, clickable suggestions, 6 themes via `theme`,
-CRT effects in CSS with prefers-reduced-motion respected, links that open in new tabs.
-`open <project>` should render a nicely formatted card (role, dates, stack chips,
-bullets, links). First screen after login = neofetch with a placeholder avatar.
-Write unit tests (vitest) for the command parser and autocomplete.
+Build the full terminal from §5 on top of Phase 2e-A's rendering pipeline: all commands,
+data-driven from src/data, history (↑/↓), Tab autocomplete, Ctrl+L, clickable suggestions
+(UV-raycast hit-tested on the CRT mesh; real DOM links in plain-text mode), 6 themes via
+`theme` (drawn into the same canvas texture, or swapped CSS variables in plain-text mode).
+`open <project>` should render a nicely formatted card (role, dates, stack chips, bullets,
+links) at a size legible on the CRT's canvas resolution. First screen after login =
+neofetch with a placeholder avatar. Command parsing/history/autocomplete logic must be
+shared between the in-CRT renderer and the plain-text DOM fallback, not duplicated. Write
+unit tests (vitest) for the command parser and autocomplete.
 ```
 
 ## Phase 5: 8-bit portrait
@@ -86,35 +93,40 @@ Give me CLI flags for size and palette count so I can tune the look, and
 generate 3 variants (32px/12 colours, 48px/16, 64px/24) for me to pick from.
 ```
 
-## Phase 6: "Open it up" → orbit → unscrew → teardown
+## Phase 6: "Open it up" teardown polish
 
 ```
-Implement the openUp timeline: camera orbits from the hero angle to the tower's left
-side (mode 'orbiting'), 2–3 thumbscrews at the back spin out (staggered) and drop with
-a little physics-y bounce, the side panel slides back and lifts away, revealing
-internals. Build the parts in src/scene/parts/ per the §3 table (sound card + internal
-speaker, CPU heatsink + fan, motherboard, PSU, RAM) with their idle details, plus the
-non-interactive set dressing (HDD, CD-ROM, floppy drive, GPU, IDE ribbon cables). The
-webcam clipped on the CRT (Pedestrian Detection) is already visible before this
-timeline runs — wire its hotspot here rather than building a new mesh.
-Hotspot.tsx: hover = outline + floating label; click = focusPart(id) eases the
-camera to that part and opens panels/ProjectPanel.tsx (slide-in, media, stack, bullets,
-links, prev/next). Keyboard: Tab cycles parts, Enter opens, Esc backs out.
-Limited OrbitControls only in teardown. Add a "Reassemble" button (reverse timeline)
-and a "Power on instead" shortcut. The `hardware` terminal command should get here too.
+Phase 2e-A already built the real openUp timeline (src/scene/timelines/openUp.ts, states
+'facing' -> 'exploding' -> 'exploded' -> 'focus'): facing rotation, CRT/keyboard/mouse
+sliding away, the webcam joining the tower, the radial CAD-style explode around the
+motherboard with no default labels, hover-only CAD callouts (component name, project
+title, leader line, dimming every other part), click/drag-orbit/Esc/touch-double-tap, and
+"Reassemble" reversing the whole chain back to 'idle'. This phase is polish and content,
+not a rebuild: panels/ProjectPanel.tsx gets its real slide-in UI (media, stack, bullets,
+links, prev/next — Phase 2e-A's version is a content stub); add a "Power on instead"
+shortcut from the exploded view; wire the `hardware` terminal command to trigger the same
+openUp chain; check docs/model-shortlist.md (Phase 2e-A scouting notes) and decide
+per-part whether to swap any procedural mesh for a CC0/CC-BY model now that real project
+media exists, recording the swap in src/data/credits.ts per CLAUDE.md §3 if so; tune the
+per-part explode spacing/callout readability; double-check the drag-orbit's spring-back
+and the Tab/Enter/Esc keyboard path still all work with the real panel in place.
 ```
 
 ## Phase 7: Fallback, performance, polish
 
 ```
 1) Lite mode (src/fallback/Lite.tsx) per §8: for no-WebGL, reduced motion, or
-   small touch screens; offer a "Try 3D anyway" toggle. Terminal works fully;
-   engineering becomes an illustrated component grid using the same data.
-2) Performance: frameloop="demand" in terminal mode and hidden tabs, check bundle
-   sizes against the budget, code-split the terminal and scene, compress textures.
+   small touch screens; offer a "Try 3D anyway" toggle. Render it as the PC on a
+   plain dark background (no void staging needed at this tier) with a static
+   version of the hero framing. Terminal works fully; engineering becomes an
+   illustrated component grid using the same data.
+2) Performance: frameloop="demand" in terminal mode and hidden tabs, hold to the
+   §3 void budget (<120 draw calls, ≥60fps at DPR 1.5), check bundle sizes against
+   the budget, code-split the terminal and scene, compress textures.
 3) Polish: tiny optional sounds (click, fan whirr, boot chime, screw ping) behind
-   the toggle, a subtle postprocessing bloom on screen/LEDs, cursor changes on hover,
-   a first-visit hint ("press the power button… or grab the screwdriver").
+   the toggle, tune the existing bloom/vignette/grain postprocessing stack from
+   Phase 2c, cursor changes on hover, a first-visit hint ("press the power
+   button… or grab the screwdriver").
 Report Lighthouse numbers for / and /resume before and after.
 ```
 

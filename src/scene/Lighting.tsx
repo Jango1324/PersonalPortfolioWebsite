@@ -1,60 +1,143 @@
 import { useEffect, useRef } from 'react';
+import { SpotLight as DreiSpotLight } from '@react-three/drei';
 import type { Object3D, SpotLight as SpotLightImpl } from 'three';
-import { LAMP_HEAD_POSITION, LAMP_TARGET_POSITION, LAMP_WARM_COLOR } from './lampConstants';
 
 /**
- * Three-point night-workbench lighting — CLAUDE.md §3 revision:
- * - key: warm 2700K spotLight from the visible DeskLamp model (back-left),
- *   wide soft cone so props read without harsh shadows.
- * - rim: cool blue light from back-right standing in for window light.
- * - fill: very low ambient/hemisphere so nothing falls to pure black.
- *
- * Intensities here are much lower than a first guess would suggest: at
- * true 1-unit-=-1-metre scale, every point/spot light sits only tens of
- * centimetres from what it's lighting, so inverse-square falloff makes
- * them read far brighter than the same numbers would at a diorama scale.
- * Ambient/hemisphere intensities aren't distance-dependent and don't need
- * the same correction.
+ * Key from front-left — so it actually lights the front faces of the tower,
+ * CRT bezel and keyboard with a clear light→shadow falloff, rather than
+ * raking down from above with little on the front faces to show for it
+ * (CLAUDE.md §3 "Cinematic lighting", Phase 2f repositioning). Tuned to
+ * ~35° up / ~65° to the side rather than the initial ~55°/~45° target:
+ * at this camera's framing (`sceneConstants.ts`) and the headline's screen
+ * position (`Landing.module.css` `.topGroup`), a steeper/more-overhead
+ * angle re-projects the beam's own path back through the text block —
+ * verified by projecting the light→target segment through the actual
+ * camera matrix at 1440×900 rather than eyeballing it. This is the nearest
+ * angle to the original target that stays clear of the text the whole way
+ * down (CLAUDE.md §3 "Layout": "never passing behind the text"). **(Phase
+ * 2g)** `KEY_TARGET`'s Y moved up from keyboard/floor height (0.2) to
+ * roughly the CRT/tower's own mid-height, so the light falls off gradually
+ * toward the base instead of raking it — CLAUDE.md §3.5 "Bounce" (the
+ * keyboard bounce light below it is now removed entirely for the same
+ * reason: it was producing a blown-out hot spot at the tower's base, not a
+ * soft fill).
  */
-export default function Lighting() {
-  const spotRef = useRef<SpotLightImpl>(null);
-  const targetRef = useRef<Object3D>(null);
+const KEY_POSITION: [number, number, number] = [-1.34, 1.23, 0.7];
+const KEY_TARGET: [number, number, number] = [0, 0.27, 0.08];
+/** Beam length — exactly the light-to-target distance so the visible volumetric cone fades out
+ * at the PC rather than overshooting into the void beyond it. */
+const KEY_BEAM_DISTANCE = 1.8;
+
+/** Rims are asymmetric: a strong one from behind-right, a weaker one from behind-left — CLAUDE.md
+ * §3.5 "Lighting recipe" (Phase 2f), replacing the identical pair from Phase 2e-A. */
+const RIM_BACK_LEFT_POSITION: [number, number, number] = [-0.75, 0.55, -0.75];
+const RIM_BACK_RIGHT_POSITION: [number, number, number] = [0.75, 0.55, -0.75];
+const RIM_BACK_LEFT_FACTOR = 0.32;
+const RIM_BACK_RIGHT_FACTOR = 0.62;
+
+interface LightingProps {
+  /** 0 → off, flickers then holds at 1 — CLAUDE.md §3 "Entrance". */
+  keyIntensity: number;
+  /** 0 → invisible, fades up to 1 as the PC settles — drives both rims together. */
+  rimIntensity: number;
+  /** 0 → idle, 1 → fully exploded. The camera moves well away from the key's fixed position
+   * during "Open it up", so the volumetric beam mesh (sized for the idle framing) fades out
+   * rather than drifting oddly through the exploded-view frame. */
+  explode: number;
+  /** 0 → idle, 1 → CRT fully powered + camera dollied in. The power-on dolly ends up extremely
+   * close to the key light's own beam geometry (CLAUDE.md §3 "Power-on framing"'s tight CRT
+   * zoom), which reproduced the volumetric-cone-as-a-solid-wedge failure mode (CLAUDE.md §3.5
+   * "Key" — a recurring bug across Phases 2c/2d/2e-A, this time from the close-up camera angle
+   * rather than the exploded one) — so the beam fades out during the dolly too, same as it
+   * already does for `explode`. */
+  power: number;
+}
+
+/**
+ * "Top spotlight + rim" lighting — CLAUDE.md §3.5 (Phase 2f repositioning):
+ * one hard warm-white key from front-left (~45° side, ~55° up) with a
+ * genuinely visible volumetric beam, two asymmetric crisp cool-white rims
+ * (strong behind-right, weaker behind-left), and no fill beyond a hair of
+ * ambient so shadow sides stay near-black while still keeping their form
+ * via self-shadowing. **(Phase 2g)** The key targets the CRT/tower's own
+ * mid-height rather than keyboard/floor height, falling off gradually
+ * toward the base instead of raking it — the Phase 2f keyboard bounce
+ * light is removed entirely, since it was producing a blown-out hot spot
+ * at the tower's base rather than a soft fill.
+ * Deliberately desaturated — the only colour anywhere in the frame comes
+ * from the PC's own emissive LEDs (and the CRT, once rendered). The CRT
+ * glass itself is excluded from this key light entirely (`NO_KEY_LIGHT_LAYER`
+ * in `pc/constants.ts`, applied on the glass mesh in `CRT.tsx`) so it never
+ * picks up a hot specular glare — only the `<Environment>` IBL.
+ *
+ * The volumetric beam uses drei's `<SpotLight volumetric>` helper (a
+ * shader-based cone, not a flat `meshBasicMaterial` mesh) specifically
+ * because a plain mesh cone was tried in Phases 2c/2d and read as a solid
+ * camera-facing wedge from most angles — the shader's angle/attenuation
+ * falloff avoids that failure mode.
+ */
+export default function Lighting({ keyIntensity, rimIntensity, explode, power }: LightingProps) {
+  const keyRef = useRef<SpotLightImpl>(null);
+  const keyTargetRef = useRef<Object3D>(null);
 
   useEffect(() => {
-    if (spotRef.current && targetRef.current) {
-      spotRef.current.target = targetRef.current;
+    if (keyRef.current && keyTargetRef.current) {
+      keyRef.current.target = keyTargetRef.current;
     }
   }, []);
 
+  // The idle recipe dims as the teardown's own "inspection-table" lighting (ExplodeLighting.tsx)
+  // fades up in its place — CLAUDE.md §3 "Open it up path" (Phase 2f): "idle lights dim, then a
+  // large soft white overhead softbox fades up". Reverses automatically on Reassemble since it's
+  // driven by the same `explode` scalar.
+  const idleFactor = 1 - explode * 0.85;
+
   return (
     <>
-      <spotLight
-        ref={spotRef}
-        position={LAMP_HEAD_POSITION}
-        angle={0.88}
-        penumbra={0.75}
-        intensity={0.55}
-        decay={1}
-        color={LAMP_WARM_COLOR}
+      {/* Key: hard warm-white (~4000K) spotlight from front-left, with a visible volumetric
+          beam clipped to the light-to-target distance. Flickers on then holds steady during the
+          entrance. */}
+      <DreiSpotLight
+        ref={keyRef}
+        position={KEY_POSITION}
+        angle={0.32}
+        penumbra={0.25}
+        intensity={keyIntensity * 9 * idleFactor}
+        distance={KEY_BEAM_DISTANCE}
+        decay={1.3}
+        color="#fff1e0"
+        opacity={keyIntensity * 0.05 * (1 - explode) * (1 - power)}
+        attenuation={18}
+        anglePower={7}
+        radiusTop={0.015}
+        radiusBottom={0.16}
+        volumetric
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
-        shadow-radius={6}
+        shadow-radius={3}
       />
-      <object3D ref={targetRef} position={LAMP_TARGET_POSITION} />
+      <object3D ref={keyTargetRef} position={KEY_TARGET} />
 
-      {/* Cool rim light from the back-right, standing in for an off-screen window */}
-      <pointLight position={[1.0, 0.6, -0.5]} intensity={0.3} distance={1.9} decay={1.6} color="#5f8fd9" />
+      {/* Rim ×2: crisp cool-white (~6500K), no colour tint — strong from behind-right, weaker
+          from behind-left, tracing the silhouette asymmetrically. */}
+      <pointLight
+        position={RIM_BACK_LEFT_POSITION}
+        intensity={rimIntensity * RIM_BACK_LEFT_FACTOR * idleFactor}
+        distance={1.8}
+        decay={1.6}
+        color="#dbe8ff"
+      />
+      <pointLight
+        position={RIM_BACK_RIGHT_POSITION}
+        intensity={rimIntensity * RIM_BACK_RIGHT_FACTOR * idleFactor}
+        distance={1.8}
+        decay={1.6}
+        color="#dbe8ff"
+      />
 
-      <hemisphereLight args={['#4a6478', '#1c2820', 1.4]} />
-      <ambientLight intensity={0.6} />
-      {/* Faint neutral fill from the camera side so no surface reads pure black */}
-      <pointLight position={[0.5, 0.5, 1.0]} intensity={0.4} distance={2.1} decay={1.6} color="#cfe0d8" />
-      {/* Warm fill so the pegboard, schematic and shelf read in silhouette — never an
-          empty dark band across the top of frame (CLAUDE.md §3 revision). */}
-      <pointLight position={[-0.1, 0.85, -0.3]} intensity={1.8} distance={2.2} decay={1.2} color="#c9a877" />
-      <pointLight position={[0.3, 1.15, -0.35]} intensity={1.4} distance={2} decay={1.2} color="#8fa89a" />
-      <pointLight position={[-0.4, 1.0, -0.38]} intensity={1.2} distance={1.8} decay={1.2} color="#c9a877" />
+      {/* No separate fill — just enough ambient that the shadow side keeps its form, not pure black */}
+      <ambientLight intensity={0.025} />
     </>
   );
 }

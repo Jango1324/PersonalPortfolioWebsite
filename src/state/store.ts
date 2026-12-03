@@ -4,15 +4,19 @@ import type { PartId } from '../data/types';
 export type Mode =
   | 'loading'
   | 'idle'
+  | 'facing'
   | 'poweringOn'
   | 'booting'
   | 'terminal'
-  | 'orbiting'
-  | 'unscrewing'
-  | 'teardown'
+  | 'exploding'
+  | 'exploded'
   | 'focus';
 
-const TRANSIENT_MODES: Mode[] = ['poweringOn', 'booting', 'orbiting', 'unscrewing'];
+/** Which chain `facing` continues into once its rotation finishes — set by `powerOn()`/`openUp()`. */
+export type FacingTarget = 'power' | 'open' | null;
+
+/** Modes where input is ignored and idle motion stays paused — CLAUDE.md §4. */
+const TRANSIENT_MODES: Mode[] = ['facing', 'poweringOn', 'booting', 'exploding'];
 
 const SOUND_STORAGE_KEY = 'oldlaptop:soundOn';
 
@@ -35,59 +39,115 @@ function writeStoredSoundPref(value: boolean): void {
 interface AppState {
   mode: Mode;
   focusedPart: PartId | null;
+  /** The part currently under the pointer in the exploded view, if any — CLAUDE.md §3 "Open it up path": drives the CAD callout and the ~40% dim on every other part. Not persisted across modes. */
+  hoveredPart: PartId | null;
+  facingTarget: FacingTarget;
   soundOn: boolean;
   /**
-   * Enters a transitional mode and plays/reverses its GSAP timeline (wired up in a later phase).
-   * No-ops while already mid-transition, per CLAUDE.md §4: "Ignore input while a transition is running."
+   * False until the first-load "float down & settle" entrance finishes (or
+   * is skipped, or never plays at all) — the overlay headline/buttons fade
+   * in only once this flips true. CLAUDE.md §3/§8 "Entrance".
    */
+  introComplete: boolean;
+
+  /** Idle -> facing(power). No-ops unless currently idle. */
   powerOn: () => void;
+  /** Idle -> facing(open). No-ops unless currently idle. */
   openUp: () => void;
+  /** Exploded -> focus. No-ops unless currently exploded. */
   focusPart: (id: PartId) => void;
+  setHoveredPart: (id: PartId | null) => void;
+  /** focus -> exploded; exploded -> idle (reassemble); terminal/poweringOn/booting -> idle (same as exit). */
   back: () => void;
+  /** terminal/booting/poweringOn -> idle, reversing the power-on chain. Same effect as `back()` from those modes. */
+  exit: () => void;
+  /** Hard reset to idle — the `?debug` HUD's escape hatch. */
   reset: () => void;
   toggleSound: () => void;
+  completeIntro: () => void;
+
+  /**
+   * Called by `useModeTransforms` (the GSAP-driving hook), never by UI:
+   * advances `facing` into whichever chain it was entered for once the
+   * rotation tween completes, and advances `poweringOn`/`exploding` into
+   * their settled next mode once their tween completes.
+   */
+  _advanceAfterFacing: () => void;
+  _advanceAfterPoweringOn: () => void;
+  _advanceAfterExploding: () => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
   mode: 'idle',
   focusedPart: null,
+  hoveredPart: null,
+  facingTarget: null,
   soundOn: readStoredSoundPref(),
+  introComplete: false,
 
   powerOn: () => {
-    if (TRANSIENT_MODES.includes(get().mode)) return;
     if (get().mode !== 'idle') return;
-    // TODO(phase 3): drive this via the powerOn GSAP timeline (poweringOn -> booting -> terminal).
-    set({ mode: 'poweringOn' });
+    set({ mode: 'facing', facingTarget: 'power' });
   },
 
   openUp: () => {
-    if (TRANSIENT_MODES.includes(get().mode)) return;
     if (get().mode !== 'idle') return;
-    // TODO(phase 6): drive this via the openUp GSAP timeline (orbiting -> unscrewing -> teardown).
-    set({ mode: 'orbiting' });
+    set({ mode: 'facing', facingTarget: 'open' });
   },
 
   focusPart: (id) => {
-    if (TRANSIENT_MODES.includes(get().mode)) return;
-    if (get().mode !== 'teardown') return;
-    set({ mode: 'focus', focusedPart: id });
+    if (get().mode !== 'exploded') return;
+    set({ mode: 'focus', focusedPart: id, hoveredPart: null });
   },
+
+  setHoveredPart: (id) => set({ hoveredPart: id }),
 
   back: () => {
     const { mode } = get();
     if (TRANSIENT_MODES.includes(mode)) return;
     if (mode === 'focus') {
-      set({ mode: 'teardown', focusedPart: null });
-    } else if (mode === 'terminal' || mode === 'teardown') {
-      set({ mode: 'idle', focusedPart: null });
+      set({ mode: 'exploded', focusedPart: null });
+    } else if (mode === 'exploded') {
+      set({ mode: 'idle', facingTarget: null, hoveredPart: null });
+    } else if (mode === 'terminal') {
+      set({ mode: 'idle', facingTarget: null });
     }
   },
 
-  reset: () => set({ mode: 'idle', focusedPart: null }),
+  exit: () => {
+    const { mode } = get();
+    if (mode === 'terminal' || mode === 'booting' || mode === 'poweringOn') {
+      set({ mode: 'idle', facingTarget: null });
+    }
+  },
+
+  reset: () => set({ mode: 'idle', focusedPart: null, facingTarget: null, hoveredPart: null }),
 
   toggleSound: () => {
     const next = !get().soundOn;
     writeStoredSoundPref(next);
     set({ soundOn: next });
+  },
+
+  completeIntro: () => set({ introComplete: true }),
+
+  _advanceAfterFacing: () => {
+    const { mode, facingTarget } = get();
+    if (mode !== 'facing') return;
+    set({ mode: facingTarget === 'power' ? 'poweringOn' : 'exploding' });
+  },
+
+  _advanceAfterPoweringOn: () => {
+    if (get().mode !== 'poweringOn') return;
+    // Phase 2d plays the LED/CRT-warm + camera-dolly beat as one continuous tween; Phase 3
+    // inserts a real pause at 'booting' for the BIOS POST sequence. For now jump straight
+    // through to 'terminal' once that tween completes.
+    set({ mode: 'booting' });
+    set({ mode: 'terminal' });
+  },
+
+  _advanceAfterExploding: () => {
+    if (get().mode !== 'exploding') return;
+    set({ mode: 'exploded' });
   },
 }));

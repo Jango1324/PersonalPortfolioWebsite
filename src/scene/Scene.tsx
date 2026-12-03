@@ -1,14 +1,18 @@
 import { Suspense, lazy } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment } from '@react-three/drei';
+import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
+import { AgXToneMapping } from 'three';
 import { theme } from '../app/theme';
+import { useAppStore } from '../state/store';
 import CameraRig from './CameraRig';
-import { CAMERA_BASE_POSITION } from './sceneConstants';
+import { CAMERA_BASE_POSITION, CAMERA_FOV_DEG } from './sceneConstants';
 import Lighting from './Lighting';
-import Desk from './Desk';
-import DeskLamp from './DeskLamp';
-import Backdrop from './Backdrop';
+import ExplodeLighting from './pc/ExplodeLighting';
+import Void from './Void';
 import PC from './pc/PC';
+import { usePcEntrance, usePcIdle } from './IntroCamera';
+import { useModeTransforms } from './pc/modeTransforms';
 import BiosOverlay from './BiosOverlay';
 import { isDebugMode } from './debugFlag';
 
@@ -16,10 +20,39 @@ import { isDebugMode } from './debugFlag';
 const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
 
 /**
- * The 3D workbench scene — lazy-loaded from Landing via React.lazy so
+ * Orchestrates the floating-PC composition: the entrance/idle motion hook
+ * (usePcEntrance/usePcIdle, IntroCamera.ts) owns the PC group's transform
+ * directly every frame; `useModeTransforms` owns the facing/power/explode/
+ * focus scalars every later transition derives from — CLAUDE.md §3/§4.
+ */
+function VoidStage() {
+  const mode = useAppStore((s) => s.mode);
+  const focusedPart = useAppStore((s) => s.focusedPart);
+  const { pcGroupRef, keyIntensity, rimIntensity, playingRef } = usePcEntrance();
+  const { facing, power, explode, focusT } = useModeTransforms();
+  usePcIdle(pcGroupRef, playingRef, mode, facing);
+
+  const interactive = mode === 'exploded';
+
+  return (
+    <>
+      <CameraRig power={power} explode={explode} focusT={focusT} focusedPart={focusedPart} orbitEnabled={interactive} />
+      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} explode={explode} power={power} />
+      <ExplodeLighting explode={explode} />
+      <group ref={pcGroupRef}>
+        <PC power={power} explode={explode} interactive={interactive} />
+      </group>
+      <Void />
+    </>
+  );
+}
+
+/**
+ * The 3D void scene — lazy-loaded from Landing via React.lazy so
  * three/@react-three/fiber/drei stay out of the main bundle. Scale is
- * 1 unit = 1 real metre (CLAUDE.md §3), so the PC and dense workbench
- * props below are all built at true size.
+ * 1 unit = 1 real metre (CLAUDE.md §3), so the PC is built at true size;
+ * the full void itself has no scale beyond that — nothing but the PC and
+ * the light that hits it (CLAUDE.md §3 "The full void").
  */
 export default function Scene() {
   const debug = isDebugMode();
@@ -29,26 +62,30 @@ export default function Scene() {
       <Canvas
         shadows="variance"
         dpr={[1, 1.75]}
-        camera={{ position: CAMERA_BASE_POSITION, fov: 38, near: 0.02, far: 10 }}
-        gl={{ antialias: true }}
+        camera={{ position: CAMERA_BASE_POSITION, fov: CAMERA_FOV_DEG, near: 0.02, far: 10 }}
+        gl={{ antialias: true, toneMapping: AgXToneMapping, toneMappingExposure: 1.6 }}
       >
-        <color attach="background" args={[theme.bg]} />
-        {/* Starts just past the PC/instruments so only the back wall and far
-            desk edges fade — CLAUDE.md §3 revision (true-metre scale). */}
-        <fog attach="fog" args={[theme.bg, 2.2, 3.6]} />
-        {/* Dim ambient reflections on plastic/glass — CLAUDE.md §3 ("kill the white clay look"). */}
-        <Environment preset="apartment" environmentIntensity={0.25} />
-        <CameraRig />
-        <Lighting />
-        <Desk />
-        <DeskLamp />
-        <Backdrop />
-        <PC />
+        {/* Pure #000 — CLAUDE.md §3 "The full void". No fog, no ground plane, no coloured
+            ambient wash: colour comes only from the PC's own emissive details. */}
+        <color attach="background" args={[theme.voidBg]} />
+        {/* A hair of ambient reflection on plastic/glass, kept very low per the "no fill"
+            lighting recipe. Poly Haven's "Dikhololo Night" HDRI (CC0) via drei's "night"
+            preset — see src/data/credits.ts */}
+        <Environment preset="night" environmentIntensity={0.04} />
+        <VoidStage />
         {debug && (
           <Suspense fallback={null}>
             <Perf position="top-left" />
           </Suspense>
         )}
+        <EffectComposer>
+          {/* Scoped to LEDs/screen-glow only by a high luminance threshold rather than a
+              general pass, so the key-lit cream plastic doesn't bloom and wash out its
+              colour (CLAUDE.md §3.5 "bloom is scoped to LEDs only"). */}
+          <Bloom intensity={0.35} luminanceThreshold={0.88} luminanceSmoothing={0.2} mipmapBlur />
+          <Vignette eskil={false} offset={0.3} darkness={0.82} />
+          <Noise opacity={0.016} />
+        </EffectComposer>
       </Canvas>
       <BiosOverlay />
     </div>

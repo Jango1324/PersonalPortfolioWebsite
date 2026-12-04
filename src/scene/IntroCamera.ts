@@ -23,6 +23,10 @@ const SWAY_AMPLITUDE = MathUtils.degToRad(3);
 const SWAY_PERIOD = 9;
 const TILT_MAX = MathUtils.degToRad(4);
 const TILT_EASE = 0.06;
+/** Turn toward whichever edge-fade choice panel is hovered/focused — CLAUDE.md §3 "Edge-fade
+ * choice panels": "the PC turns ~6° toward the hovered side" — overrides the cursor-tilt above
+ * while a side is hovered, same easing. */
+const CHOICE_HOVER_TILT = MathUtils.degToRad(6);
 
 function hasPlayedIntro(): boolean {
   try {
@@ -101,7 +105,11 @@ export function usePcEntrance(): PcEntrance {
     }
 
     playingRef.current = true;
-    group.position.set(PC_REST_POSITION[0], PC_REST_POSITION[1] + PC_ENTRANCE_START_Y_OFFSET, PC_REST_POSITION[2]);
+    group.position.set(
+      PC_REST_POSITION[0],
+      PC_REST_POSITION[1] + PC_ENTRANCE_START_Y_OFFSET,
+      PC_REST_POSITION[2],
+    );
     group.rotation.set(0, PC_ENTRANCE_START_ROTATION_Y, 0);
 
     // However it ends — normal completion, a skip, or something unforeseen going wrong
@@ -187,6 +195,7 @@ export function usePcIdle(
   entrancePlayingRef: React.RefObject<boolean>,
   mode: string,
   facing: number,
+  hoveredChoiceSide: 'power' | 'open' | null = null,
 ) {
   const tilt = useRef({ x: 0, y: 0 });
   const facingRef = useRef(facing);
@@ -212,8 +221,16 @@ export function usePcIdle(
     const bob = Math.sin((t / BOB_PERIOD) * Math.PI * 2) * BOB_AMPLITUDE;
     const sway = Math.sin((t / SWAY_PERIOD) * Math.PI * 2) * SWAY_AMPLITUDE;
 
-    const targetTiltY = pointer.x * TILT_MAX;
-    const targetTiltX = -pointer.y * TILT_MAX;
+    // A hovered/focused choice panel overrides the cursor-tilt with a fixed ~6° turn toward
+    // that side — left ("power") turns negative, right ("open") turns positive, matching the
+    // sign the plain cursor-tilt below already uses for the same screen halves.
+    const targetTiltY =
+      hoveredChoiceSide === 'power'
+        ? -CHOICE_HOVER_TILT
+        : hoveredChoiceSide === 'open'
+          ? CHOICE_HOVER_TILT
+          : pointer.x * TILT_MAX;
+    const targetTiltX = hoveredChoiceSide ? 0 : -pointer.y * TILT_MAX;
     tilt.current.x += (targetTiltX - tilt.current.x) * TILT_EASE;
     tilt.current.y += (targetTiltY - tilt.current.y) * TILT_EASE;
 

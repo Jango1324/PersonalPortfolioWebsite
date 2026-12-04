@@ -8,6 +8,7 @@ import ProjectPanel from '../panels/ProjectPanel';
 import TerminalInputCapture from '../terminal/TerminalInputCapture';
 import PlainTextTerminal from '../terminal/PlainTextTerminal';
 import DotMatrixWordmark from './DotMatrixWordmark';
+import ChoicePanels from './ChoicePanels';
 import styles from './Landing.module.css';
 
 const Scene = lazy(() => import('../scene/Scene'));
@@ -31,8 +32,6 @@ export default function Landing() {
 
   const mode = useAppStore((s) => s.mode);
   const soundOn = useAppStore((s) => s.soundOn);
-  const powerOn = useAppStore((s) => s.powerOn);
-  const openUp = useAppStore((s) => s.openUp);
   const back = useAppStore((s) => s.back);
   const reset = useAppStore((s) => s.reset);
   const toggleSound = useAppStore((s) => s.toggleSound);
@@ -69,13 +68,25 @@ export default function Landing() {
       </div>
 
       {/* Non-negotiable recruiter escape hatch — CLAUDE.md §1: always visible, in every mode,
-          never part of the fading idle chrome below. */}
-      <Link to="/resume" className={styles.skipLink}>
-        Skip &rarr; plain résumé
-      </Link>
+          never part of the fading idle chrome below. Aligned with the info row's own right end
+          (Phase 2h) rather than floating at mid-screen, where it would now collide with the
+          right-hand edge-fade choice panel. The sound toggle moves here too — both are small
+          utility controls that make sense to reach in any mode, not idle-only chrome. */}
+      <div className={styles.persistentCluster}>
+        <Link to="/resume" className={styles.skipLink}>
+          Skip &rarr; plain résumé
+        </Link>
+        <button
+          type="button"
+          className={styles.soundLink}
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+        >
+          Sound: {soundOn ? 'On' : 'Off'}
+        </button>
+      </div>
 
       <div className={`${styles.frameChrome} ${leftIdle ? styles.dim : ''}`}>
-        <div className={styles.rule} />
         <h1 className={styles.srOnly}>Meirbek Zhangir</h1>
         <div className={styles.wordmarkDesktop} aria-hidden="true">
           <DotMatrixWordmark words={NAME_WORDS} active={isIdle} />
@@ -84,7 +95,6 @@ export default function Landing() {
           <DotMatrixWordmark words={NAME_WORD_1} active={isIdle} />
           <DotMatrixWordmark words={NAME_WORD_2} active={isIdle} />
         </div>
-        <div className={styles.rule} />
       </div>
 
       <div className={`${styles.hud} ${chromeVisible ? styles.hudVisible : ''}`}>
@@ -95,38 +105,26 @@ export default function Landing() {
           </span>
           <span className={styles.infoRight}>
             <span>Kelowna, BC</span>
-            <button type="button" className={styles.soundLink} onClick={toggleSound} aria-pressed={soundOn}>
-              Sound: {soundOn ? 'On' : 'Off'}
-            </button>
           </span>
         </div>
 
-        <div className={styles.middleBandSpacer} />
-
-        <div className={styles.actionRow}>
-          <button type="button" className={styles.button} onClick={powerOn} disabled={!isIdle}>
-            Power on
-          </button>
-
-          {debug && (
-            <p className={styles.modeReadout}>
-              mode: <strong>{mode}</strong>
-              {!isIdle && (
-                <button type="button" className={styles.resetLink} onClick={reset}>
-                  reset
-                </button>
-              )}
-            </p>
-          )}
-
-          <button type="button" className={styles.button} onClick={openUp} disabled={!isIdle}>
-            Open it up
-          </button>
+        <div className={styles.middleBandSpacer}>
+          <ChoicePanels />
         </div>
+
+        {debug && (
+          <p className={styles.modeReadout}>
+            mode: <strong>{mode}</strong>
+            {!isIdle && (
+              <button type="button" className={styles.resetLink} onClick={reset}>
+                reset
+              </button>
+            )}
+          </p>
+        )}
       </div>
 
       <div className={`${styles.frameChrome} ${leftIdle ? styles.dim : ''}`}>
-        <div className={styles.rule} />
         <p className={styles.srOnly}>Personal Website</p>
         <div className={styles.wordmarkDesktop} aria-hidden="true">
           <DotMatrixWordmark words={TAGLINE_WORDS} active={isIdle} />
@@ -135,7 +133,6 @@ export default function Landing() {
           <DotMatrixWordmark words={TAGLINE_WORD_1} active={isIdle} />
           <DotMatrixWordmark words={TAGLINE_WORD_2} active={isIdle} />
         </div>
-        <div className={styles.rule} />
       </div>
 
       {mode === 'open' && (

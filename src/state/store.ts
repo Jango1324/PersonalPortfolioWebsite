@@ -41,6 +41,10 @@ interface AppState {
   focusedPart: PartId | null;
   /** The part currently under the pointer inside the open case, if any — CLAUDE.md §3 "Open it up path": drives the terminal callout and the dim on every other part. Not persisted across modes. */
   hoveredPart: PartId | null;
+  /** Which edge-fade choice panel is currently hovered/keyboard-focused on the idle landing, if
+   * any — CLAUDE.md §3 "Edge-fade choice panels": drives that panel's own highlight, dims the
+   * other side, and turns the PC ~6° toward it (`IntroCamera.ts`'s `usePcIdle`). */
+  hoveredChoiceSide: 'power' | 'open' | null;
   facingTarget: FacingTarget;
   soundOn: boolean;
   /**
@@ -57,6 +61,7 @@ interface AppState {
   /** open -> focus. No-ops unless currently open. */
   focusPart: (id: PartId) => void;
   setHoveredPart: (id: PartId | null) => void;
+  setHoveredChoiceSide: (side: 'power' | 'open' | null) => void;
   /** focus -> open; open -> idle (close the case); terminal/poweringOn/booting -> idle (same as exit). */
   back: () => void;
   /** terminal/booting/poweringOn -> idle, reversing the power-on chain. Same effect as `back()` from those modes. */
@@ -81,6 +86,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   mode: 'idle',
   focusedPart: null,
   hoveredPart: null,
+  hoveredChoiceSide: null,
   facingTarget: null,
   soundOn: readStoredSoundPref(),
   introComplete: false,
@@ -101,6 +107,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setHoveredPart: (id) => set({ hoveredPart: id }),
+  setHoveredChoiceSide: (side) => set({ hoveredChoiceSide: side }),
 
   back: () => {
     const { mode } = get();
@@ -121,7 +128,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  reset: () => set({ mode: 'idle', focusedPart: null, facingTarget: null, hoveredPart: null }),
+  reset: () =>
+    set({
+      mode: 'idle',
+      focusedPart: null,
+      facingTarget: null,
+      hoveredPart: null,
+      hoveredChoiceSide: null,
+    }),
 
   toggleSound: () => {
     const next = !get().soundOn;

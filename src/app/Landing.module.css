@@ -13,27 +13,29 @@
   z-index: 0;
 }
 
-/* Non-negotiable recruiter escape hatch — CLAUDE.md §1: fixed, always visible, in every mode.
-   Unlike everything below it, this one never fades. Both the top and bottom edges are now a
-   full-bleed giant dot-matrix wordmark (Phase 2g), so a literal top/bottom corner would overlap
-   it at every breakpoint — vertically centred on the right edge instead, which stays clear of
-   both wordmark bands regardless of viewport size. */
-.skipLink {
+/* Non-negotiable recruiter escape hatch — CLAUDE.md §1: fixed, always visible, in every mode,
+   never part of the fading idle chrome. Phase 2h moves it (and the sound toggle) from a
+   mid-screen floating position — which would now sit on top of the right-hand edge-fade choice
+   panel — up to align with the info row's own right end instead; see `.persistentCluster`. */
+.persistentCluster {
   position: fixed;
-  top: 50%;
-  right: 1rem;
-  transform: translateY(-50%);
+  top: 0.9rem;
+  right: 1.5rem;
   z-index: 3;
-  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-family: var(--font-headline);
+  font-variant-caps: small-caps;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+}
+
+.skipLink {
   color: var(--muted);
   text-decoration: underline;
   user-select: none;
-  /* This spot can sit over the bright PC rather than the void, unlike before — a faint pill
-     keeps it legible against either background without reintroducing a scrim behind real
-     copy (CLAUDE.md §3 "Layout"'s "no dark rectangle" rule is about the headline/buttons). */
-  background: rgba(5, 6, 5, 0.55);
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.25rem;
 }
 
 .skipLink:hover,
@@ -41,14 +43,22 @@
   color: var(--accent);
 }
 
+@media (max-width: 37.5rem) {
+  .persistentCluster {
+    top: 0.6rem;
+    right: 0.75rem;
+    gap: 0.6rem;
+    font-size: 0.65rem;
+  }
+}
+
 /*
- * Editorial poster grid — CLAUDE.md §3 "Layout" (Phase 2g): a thin rule, a giant full-width
- * dot-matrix wordmark, another rule — repeated top and bottom around an info row / PC middle
- * band / action row sandwiched in the centre (see .hud below). `.frameChrome` covers only the
- * rule+wordmark blocks; it starts opaque (not the usual fade-in-on-settle) so the wordmark's own
- * faintly-lit 6%-opacity grid is visible immediately, in sync with the PC's float-down, and only
- * dims once idle has actually been left (`leftIdle` in Landing.tsx) — never on the pre-entrance
- * default.
+ * Editorial poster grid — CLAUDE.md §3 "Layout" (Phase 2h: no rules anymore — "dot words float
+ * on black"): a giant full-width dot-matrix wordmark top and bottom around an info row / PC
+ * middle band sandwiched in the centre (see .hud below). `.frameChrome` covers only the wordmark
+ * blocks; it starts opaque (not the usual fade-in-on-settle) so the wordmark's own faintly-lit
+ * 6%-opacity grid is visible immediately, in sync with the PC's float-down, and only dims once
+ * idle has actually been left (`leftIdle` in Landing.tsx) — never on the pre-entrance default.
  */
 .frameChrome {
   position: relative;
@@ -72,15 +82,11 @@
   }
 }
 
-.rule {
-  flex: none;
-  height: 1px;
-  background: rgba(237, 230, 214, 0.25);
-}
-
+/* Keeps both dot words fully inside the viewport at every breakpoint (390–2560px) instead of
+   running edge-to-edge — CLAUDE.md §3.5 "Typography" (Phase 2h). */
 .wordmarkDesktop,
 .wordmarkMobile {
-  padding: 0.5rem 0;
+  padding: 0.5rem 2vw;
 }
 
 .wordmarkMobile {
@@ -237,51 +243,33 @@
   color: var(--accent);
 }
 
+/* Houses the edge-fade choice panels (`ChoicePanels.tsx`) — CLAUDE.md §3 "Edge-fade choice
+   panels" (Phase 2h, replaces the old centred action-row buttons). `position: relative` so the
+   panels' own `position: absolute; inset: 0` anchors to this band rather than the whole page,
+   and the 3D canvas underneath still shows through everywhere the panels' gradients fade out. */
 .middleBandSpacer {
+  position: relative;
   flex: 1;
 }
 
-.actionRow {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1.25rem 1.5rem 1.75rem;
-}
-
-/* Small mono caps, 1px border, phosphor green only on hover/focus — CLAUDE.md §3.5
-   "Typography" (Phase 2g), carried over from the Phase 2f resting-state treatment. */
-.button {
-  font-family: var(--font-headline);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  background: transparent;
-  color: var(--headline);
-  border: 1px solid rgba(237, 230, 214, 0.4);
-  border-radius: 0.3rem;
-  padding: 0.65rem 1.3rem;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.button:hover,
-.button:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.button:disabled {
-  opacity: 0.5;
-  cursor: default;
+/* On mobile the choice panels become static full-width bars (ChoicePanels.module.css) rather
+   than an absolute edge overlay — anchor them to the *bottom* of the band so the PC still has
+   room to show through above them, per "two large full-width bars under the PC". */
+@media (max-width: 37.5rem) {
+  .middleBandSpacer {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
 }
 
 .modeReadout {
+  flex: none;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
+  padding: 0.75rem 1.5rem 1.25rem;
   font-family: var(--font-terminal);
   font-size: 1.1rem;
   color: var(--muted);

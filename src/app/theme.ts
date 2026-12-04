@@ -15,6 +15,10 @@ export const theme = {
   pcPlastic: '#D9CFB8',
   pcPlasticDark: '#C7BB9E',
   pcbGreen: '#1F6F4A',
+  /** Mid-grey galvanized steel for the case's interior-facing surfaces (Tower.tsx) — CLAUDE.md §3
+   * "Open it up path" (Phase 2h): distinct from the cream exterior plastic so the cavity doesn't
+   * blow out to white under the interior fill light. */
+  interiorSteel: '#8A8E91',
 } as const;
 
 export type ThemeToken = keyof typeof theme;

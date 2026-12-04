@@ -9,7 +9,6 @@ import CameraRig from './CameraRig';
 import { CAMERA_BASE_POSITION, CAMERA_FOV_DEG } from './sceneConstants';
 import Lighting from './Lighting';
 import InteriorLighting from './pc/InteriorLighting';
-import Void from './Void';
 import PC from './pc/PC';
 import { usePcEntrance, usePcIdle } from './IntroCamera';
 import { useModeTransforms } from './pc/modeTransforms';
@@ -29,22 +28,28 @@ const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
 function VoidStage() {
   const mode = useAppStore((s) => s.mode);
   const focusedPart = useAppStore((s) => s.focusedPart);
+  const hoveredChoiceSide = useAppStore((s) => s.hoveredChoiceSide);
   const { pcGroupRef, keyIntensity, rimIntensity, playingRef } = usePcEntrance();
   const { facing, power, caseOpen, focusT } = useModeTransforms();
-  usePcIdle(pcGroupRef, playingRef, mode, facing);
+  usePcIdle(pcGroupRef, playingRef, mode, facing, hoveredChoiceSide);
 
   const interactive = mode === 'open';
   useInteriorKeyboardNav(interactive);
 
   return (
     <>
-      <CameraRig power={power} caseOpen={caseOpen} focusT={focusT} focusedPart={focusedPart} orbitEnabled={interactive} />
-      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} caseOpen={caseOpen} power={power} />
+      <CameraRig
+        power={power}
+        caseOpen={caseOpen}
+        focusT={focusT}
+        focusedPart={focusedPart}
+        orbitEnabled={interactive}
+      />
+      <Lighting keyIntensity={keyIntensity} rimIntensity={rimIntensity} caseOpen={caseOpen} />
       <InteriorLighting caseOpen={caseOpen} />
       <group ref={pcGroupRef}>
         <PC power={power} caseOpen={caseOpen} interactive={interactive} />
       </group>
-      <Void />
     </>
   );
 }

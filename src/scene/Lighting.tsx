@@ -1,35 +1,22 @@
 import { useEffect, useRef } from 'react';
-import { SpotLight as DreiSpotLight } from '@react-three/drei';
 import type { Object3D, SpotLight as SpotLightImpl } from 'three';
 
 /**
- * Key from front-left — so it actually lights the front faces of the tower,
- * CRT bezel and keyboard with a clear light→shadow falloff, rather than
- * raking down from above with little on the front faces to show for it
- * (CLAUDE.md §3 "Cinematic lighting", Phase 2f repositioning). Tuned to
- * ~35° up / ~65° to the side rather than the initial ~55°/~45° target:
- * at this camera's framing (`sceneConstants.ts`) and the headline's screen
- * position (`Landing.module.css` `.topGroup`), a steeper/more-overhead
- * angle re-projects the beam's own path back through the text block —
- * verified by projecting the light→target segment through the actual
- * camera matrix at 1440×900 rather than eyeballing it. This is the nearest
- * angle to the original target that stays clear of the text the whole way
- * down (CLAUDE.md §3 "Layout": "never passing behind the text"). **(Phase
- * 2g)** `KEY_TARGET`'s Y moved up from keyboard/floor height (0.2) to
- * roughly the CRT/tower's own mid-height, so the light falls off gradually
- * toward the base instead of raking it — CLAUDE.md §3.5 "Bounce" (the
- * keyboard bounce light below it is now removed entirely for the same
- * reason: it was producing a blown-out hot spot at the tower's base, not a
- * soft fill).
+ * Key from front-left-above — a soft product-shot key, not a hard spot with a
+ * visible beam (CLAUDE.md §3.5 "Lighting recipe", Phase 2h). No volumetric
+ * cone mesh/geometry exists anywhere in the scene: a wide angle + full
+ * penumbra on an ordinary (non-`volumetric`) `SpotLight` gives a soft,
+ * gradient falloff across the plastic without ever rendering as a visible
+ * shaft of light through the void. Position/target carried over from Phase
+ * 2f/2g's tuning (clear of the editorial text block, aimed at the CRT/
+ * tower's own mid-height so the falloff toward the base stays gradual).
  */
 const KEY_POSITION: [number, number, number] = [-1.34, 1.23, 0.7];
 const KEY_TARGET: [number, number, number] = [0, 0.27, 0.08];
-/** Beam length — exactly the light-to-target distance so the visible volumetric cone fades out
- * at the PC rather than overshooting into the void beyond it. */
-const KEY_BEAM_DISTANCE = 1.8;
 
 /** Rims are asymmetric: a strong one from behind-right, a weaker one from behind-left — CLAUDE.md
- * §3.5 "Lighting recipe" (Phase 2f), replacing the identical pair from Phase 2e-A. */
+ * §3.5 "Lighting recipe". Crisp (narrow, low-penumbra) so they trace the silhouette's edges
+ * rather than washing it. */
 const RIM_BACK_LEFT_POSITION: [number, number, number] = [-0.75, 0.55, -0.75];
 const RIM_BACK_RIGHT_POSITION: [number, number, number] = [0.75, 0.55, -0.75];
 const RIM_BACK_LEFT_FACTOR = 0.32;
@@ -40,43 +27,23 @@ interface LightingProps {
   keyIntensity: number;
   /** 0 → invisible, fades up to 1 as the PC settles — drives both rims together. */
   rimIntensity: number;
-  /** 0 → idle, 1 → case fully open. The camera moves well away from the key's fixed position
-   * during "Open it up", so the volumetric beam mesh (sized for the idle framing) fades out
-   * rather than drifting oddly through the interior-view frame. */
+  /** 0 → idle, 1 → case fully open. The idle recipe dims as the interior's own fill
+   * (InteriorLighting.tsx) fades up in its place — CLAUDE.md §3 "Open it up path". */
   caseOpen: number;
-  /** 0 → idle, 1 → CRT fully powered + camera dollied in. The power-on dolly ends up extremely
-   * close to the key light's own beam geometry (CLAUDE.md §3 "Power-on framing"'s tight CRT
-   * zoom), which reproduced the volumetric-cone-as-a-solid-wedge failure mode (CLAUDE.md §3.5
-   * "Key" — a recurring bug across Phases 2c/2d/2e-A, this time from the close-up camera angle
-   * rather than the interior-view one) — so the beam fades out during the dolly too, same as it
-   * already does for `caseOpen`. */
-  power: number;
 }
 
 /**
- * "Top spotlight + rim" lighting — CLAUDE.md §3.5 (Phase 2f repositioning):
- * one hard warm-white key from front-left (~45° side, ~55° up) with a
- * genuinely visible volumetric beam, two asymmetric crisp cool-white rims
- * (strong behind-right, weaker behind-left), and no fill beyond a hair of
- * ambient so shadow sides stay near-black while still keeping their form
- * via self-shadowing. **(Phase 2g)** The key targets the CRT/tower's own
- * mid-height rather than keyboard/floor height, falling off gradually
- * toward the base instead of raking it — the Phase 2f keyboard bounce
- * light is removed entirely, since it was producing a blown-out hot spot
- * at the tower's base rather than a soft fill.
- * Deliberately desaturated — the only colour anywhere in the frame comes
- * from the PC's own emissive LEDs (and the CRT, once rendered). The CRT
- * glass itself is excluded from this key light entirely (`NO_KEY_LIGHT_LAYER`
- * in `pc/constants.ts`, applied on the glass mesh in `CRT.tsx`) so it never
- * picks up a hot specular glare — only the `<Environment>` IBL.
- *
- * The volumetric beam uses drei's `<SpotLight volumetric>` helper (a
- * shader-based cone, not a flat `meshBasicMaterial` mesh) specifically
- * because a plain mesh cone was tried in Phases 2c/2d and read as a solid
- * camera-facing wedge from most angles — the shader's angle/attenuation
- * falloff avoids that failure mode.
+ * "Product-shot" lighting — CLAUDE.md §3.5 (Phase 2h polish): a soft warm key
+ * from front-left-above with no visible beam geometry anywhere, a crisp cool
+ * rim from back-right (strong) and a weaker one from back-left, and a very
+ * dim fill so shadow sides read a soft gradient toward the bottom rather than
+ * falling to a hard black or showing a hot spot. Deliberately desaturated —
+ * the only colour anywhere in the frame comes from the PC's own emissive LEDs
+ * (and the CRT, once rendered). The CRT glass itself stays excluded from the
+ * key light's layer (`NO_KEY_LIGHT_LAYER` in `pc/constants.ts`, applied on
+ * the glass mesh in `CRT.tsx`) so it never picks up a glare arc.
  */
-export default function Lighting({ keyIntensity, rimIntensity, caseOpen, power }: LightingProps) {
+export default function Lighting({ keyIntensity, rimIntensity, caseOpen }: LightingProps) {
   const keyRef = useRef<SpotLightImpl>(null);
   const keyTargetRef = useRef<Object3D>(null);
 
@@ -93,28 +60,22 @@ export default function Lighting({ keyIntensity, rimIntensity, caseOpen, power }
 
   return (
     <>
-      {/* Key: hard warm-white (~4000K) spotlight from front-left, with a visible volumetric
-          beam clipped to the light-to-target distance. Flickers on then holds steady during the
-          entrance. */}
-      <DreiSpotLight
+      {/* Key: soft warm-white (~4000K) light from front-left-above. Wide angle + full penumbra
+          so it reads as a broad, gradient wash rather than a hard-edged cone — no `volumetric`
+          prop, no beam mesh, nothing passes through the CRT or the case. */}
+      <spotLight
         ref={keyRef}
         position={KEY_POSITION}
-        angle={0.32}
-        penumbra={0.25}
+        angle={0.78}
+        penumbra={1}
         intensity={keyIntensity * 9 * idleFactor}
-        distance={KEY_BEAM_DISTANCE}
-        decay={1.3}
+        distance={0}
+        decay={1.1}
         color="#fff1e0"
-        opacity={keyIntensity * 0.05 * (1 - caseOpen) * (1 - power)}
-        attenuation={18}
-        anglePower={7}
-        radiusTop={0.015}
-        radiusBottom={0.16}
-        volumetric
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
-        shadow-radius={3}
+        shadow-radius={4}
       />
       <object3D ref={keyTargetRef} position={KEY_TARGET} />
 
@@ -135,8 +96,9 @@ export default function Lighting({ keyIntensity, rimIntensity, caseOpen, power }
         color="#dbe8ff"
       />
 
-      {/* No separate fill — just enough ambient that the shadow side keeps its form, not pure black */}
-      <ambientLight intensity={0.025} />
+      {/* Very dim fill — just enough that shadow sides keep their form via self-shadowing
+          instead of falling to pure black, without flattening the key/rim falloff. */}
+      <ambientLight intensity={0.03} />
     </>
   );
 }

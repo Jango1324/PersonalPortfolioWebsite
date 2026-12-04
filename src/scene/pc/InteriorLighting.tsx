@@ -16,6 +16,14 @@ interface InteriorLightingProps {
   caseOpen: number;
 }
 
+/** Phase 2h polish: the interior was overexposed (case walls blowing out to pure white, the PSU
+ * reading as if it glowed) — cut to ~40% of the Phase 6 intensity so the cavity stays a soft
+ * cool-white wash rather than a hot wash, now that the walls themselves are a mid-grey steel
+ * (Tower.tsx) rather than the cream exterior plastic reflecting most of the light back. The warm
+ * "rim from outside" comes for free from `Lighting.tsx`'s own `idleFactor` (the idle key/rim never
+ * fully fade to zero as the case opens — 15% remains), not a light defined here. */
+const INTENSITY_SCALE = 0.4;
+
 /**
  * Soft, cool-white interior fill that fades up over the open cavity as the
  * idle recipe (`Lighting.tsx`) dims — CLAUDE.md §3 "Open it up path" (Phase
@@ -48,7 +56,7 @@ export default function InteriorLighting({ caseOpen }: InteriorLightingProps) {
         position={FILL_POSITION}
         angle={1.0}
         penumbra={1}
-        intensity={t * 3.2}
+        intensity={t * 3.2 * INTENSITY_SCALE}
         distance={1.4}
         decay={1.2}
         color="#e8f1ff"
@@ -56,7 +64,13 @@ export default function InteriorLighting({ caseOpen }: InteriorLightingProps) {
       <object3D ref={fillTargetRef} position={FILL_TARGET} />
       {/* A second, gentler fill from the opposite side so the far (−X) wall and the parts
           nearest it don't read as a flat silhouette against the first light. */}
-      <pointLight position={FILL_SECONDARY_POSITION} intensity={t * 0.5} distance={1.0} decay={1.6} color="#dbe8ff" />
+      <pointLight
+        position={FILL_SECONDARY_POSITION}
+        intensity={t * 0.5 * INTENSITY_SCALE}
+        distance={1.0}
+        decay={1.6}
+        color="#dbe8ff"
+      />
     </group>
   );
 }

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Instance, Instances, RoundedBox } from '@react-three/drei';
-import type { Mesh, MeshStandardMaterial } from 'three';
+import type { Mesh, MeshStandardMaterial, Texture } from 'three';
 import { theme } from '../../app/theme';
 import { useRoughnessNoiseTexture } from '../pcMaterials';
 import { useAnimatedCanvasTexture } from '../canvasTexture';
@@ -16,7 +16,13 @@ import FloppyDrive from '../parts/FloppyDrive';
 import Gpu from '../parts/Gpu';
 import RibbonCables from '../parts/RibbonCables';
 import Hotspot from './Hotspot';
-import { TOWER_WIDTH, TOWER_HEIGHT, TOWER_DEPTH, TOWER_CORNER_RADIUS, PANEL_THICKNESS } from './constants';
+import {
+  TOWER_WIDTH,
+  TOWER_HEIGHT,
+  TOWER_DEPTH,
+  TOWER_CORNER_RADIUS,
+  PANEL_THICKNESS,
+} from './constants';
 
 const VENT_ROWS = 6;
 const VENT_COLS = 3;
@@ -52,8 +58,16 @@ function drawStickers(ctx: CanvasRenderingContext2D) {
  * by motion of its own. */
 const MOTHERBOARD_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0];
 const RAM_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05];
-const HEATSINK_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.05, TOWER_HEIGHT * 0.55, -0.02];
-const SOUND_CARD_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.38, -0.06];
+const HEATSINK_POS: [number, number, number] = [
+  -TOWER_WIDTH / 2 + 0.05,
+  TOWER_HEIGHT * 0.55,
+  -0.02,
+];
+const SOUND_CARD_POS: [number, number, number] = [
+  -TOWER_WIDTH / 2 + 0.025,
+  TOWER_HEIGHT * 0.38,
+  -0.06,
+];
 const GPU_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08];
 const PSU_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1];
 const HDD_POS: [number, number, number] = [0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12];
@@ -64,6 +78,32 @@ const RIBBON_POS: [number, number, number] = [-0.02, TOWER_HEIGHT * 0.6, 0.02];
 interface TowerProps {
   /** Only hotspots respond to hover/click once the interior view has settled. */
   interactive: boolean;
+}
+
+/**
+ * Six per-face materials (box geometry's own face-group order: +x, -x, +y,
+ * -y, +z, -z) for a thin wall slab that's beige plastic on its exterior face
+ * and mid-grey galvanized steel on its interior-facing one — CLAUDE.md §3
+ * "Open it up path" (Phase 2h): the case's interior read as overexposed
+ * pure white partly because these walls reused the cream exterior material
+ * on the face the cavity camera actually sees. The four thin edge faces
+ * (the panel's own thickness) stay exterior beige — they're a few
+ * millimetres wide and never read as a distinct surface.
+ */
+function wallFaceMaterials(interiorFaceIndex: number, noise: Texture) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const interior = i === interiorFaceIndex;
+    return (
+      <meshStandardMaterial
+        key={i}
+        attach={`material-${i}`}
+        color={interior ? theme.interiorSteel : theme.pcPlastic}
+        roughness={interior ? 0.5 : 0.6}
+        roughnessMap={noise}
+        metalness={interior ? 0.25 : 0.05}
+      />
+    );
+  });
 }
 
 /**
@@ -96,7 +136,14 @@ export default function Tower({ interactive }: TowerProps) {
     }
   });
 
-  const wallMaterial = <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} roughnessMap={noise} metalness={0.05} />;
+  const wallMaterial = (
+    <meshStandardMaterial
+      color={theme.pcPlastic}
+      roughness={0.6}
+      roughnessMap={noise}
+      metalness={0.05}
+    />
+  );
 
   return (
     <group name="tower">
@@ -111,25 +158,34 @@ export default function Tower({ interactive }: TowerProps) {
       >
         {wallMaterial}
       </RoundedBox>
-      {/* Back wall. */}
-      <mesh position={[0, TOWER_HEIGHT / 2, -TOWER_DEPTH / 2 + PANEL_THICKNESS / 2]} castShadow receiveShadow>
+      {/* Back wall — interior face (+z, facing into the cavity) is grey steel. */}
+      <mesh
+        position={[0, TOWER_HEIGHT / 2, -TOWER_DEPTH / 2 + PANEL_THICKNESS / 2]}
+        castShadow
+        receiveShadow
+      >
         <boxGeometry args={[TOWER_WIDTH, TOWER_HEIGHT, PANEL_THICKNESS]} />
-        {wallMaterial}
+        {wallFaceMaterials(4, noise)}
       </mesh>
-      {/* Top wall. */}
+      {/* Top wall — interior face (−y, the cavity's ceiling) is grey steel. */}
       <mesh position={[0, TOWER_HEIGHT - PANEL_THICKNESS / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[TOWER_WIDTH, PANEL_THICKNESS, TOWER_DEPTH]} />
-        {wallMaterial}
+        {wallFaceMaterials(3, noise)}
       </mesh>
-      {/* Bottom wall. */}
+      {/* Bottom wall — interior face (+y, the cavity's floor) is grey steel. */}
       <mesh position={[0, PANEL_THICKNESS / 2, 0]} receiveShadow>
         <boxGeometry args={[TOWER_WIDTH, PANEL_THICKNESS, TOWER_DEPTH]} />
-        {wallMaterial}
+        {wallFaceMaterials(2, noise)}
       </mesh>
-      {/* Far (−X) side wall — opposite the hinged door, stays shut always. */}
-      <mesh position={[-TOWER_WIDTH / 2 + PANEL_THICKNESS / 2, TOWER_HEIGHT / 2, 0]} castShadow receiveShadow>
+      {/* Far (−X) side wall — opposite the hinged door, stays shut always. Interior face (+x,
+          the cavity's far wall as seen through the open door) is grey steel. */}
+      <mesh
+        position={[-TOWER_WIDTH / 2 + PANEL_THICKNESS / 2, TOWER_HEIGHT / 2, 0]}
+        castShadow
+        receiveShadow
+      >
         <boxGeometry args={[PANEL_THICKNESS, TOWER_HEIGHT, TOWER_DEPTH]} />
-        {wallMaterial}
+        {wallFaceMaterials(0, noise)}
       </mesh>
 
       {/* Front bezel, a hair proud of the front wall */}
@@ -171,12 +227,22 @@ export default function Tower({ interactive }: TowerProps) {
         {/* HDD activity LED */}
         <mesh ref={hddLedRef} position={[0.015, 0.07, 0]}>
           <boxGeometry args={[0.006, 0.0025, 0.002]} />
-          <meshStandardMaterial color={theme.danger} emissive={theme.danger} emissiveIntensity={0.4} toneMapped={false} />
+          <meshStandardMaterial
+            color={theme.danger}
+            emissive={theme.danger}
+            emissiveIntensity={0.4}
+            toneMapped={false}
+          />
         </mesh>
         {/* Power LED — pulses gently while idle */}
         <mesh ref={powerLedRef} position={[0.03, 0.07, 0]}>
           <boxGeometry args={[0.006, 0.0025, 0.002]} />
-          <meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.7} toneMapped={false} />
+          <meshStandardMaterial
+            color={theme.accent}
+            emissive={theme.accent}
+            emissiveIntensity={0.7}
+            toneMapped={false}
+          />
         </mesh>
       </group>
 
@@ -193,40 +259,100 @@ export default function Tower({ interactive }: TowerProps) {
           hover. Non-project parts use the same Hotspot (hover-only, no `projectTitle`) rather
           than a separate shared DimGroup — each already dims itself against the shared
           `hoveredPart` value. */}
-      <Hotspot id="motherboard" position={MOTHERBOARD_POS} devicePath="/dev/motherboard" projectTitle="UAE National Robotics Team" enabled={interactive}>
+      <Hotspot
+        id="motherboard"
+        position={MOTHERBOARD_POS}
+        devicePath="/dev/motherboard"
+        projectTitle="UAE National Robotics Team"
+        enabled={interactive}
+      >
         <Motherboard position={[0, 0, 0]} />
       </Hotspot>
 
-      <Hotspot id="ram" position={RAM_POS} devicePath="/dev/ram0" projectTitle="Skills" enabled={interactive}>
+      <Hotspot
+        id="ram"
+        position={RAM_POS}
+        devicePath="/dev/ram0"
+        projectTitle="Skills"
+        enabled={interactive}
+      >
         <Ram position={[0, 0, 0]} />
       </Hotspot>
 
-      <Hotspot id="heatsinkFan" position={HEATSINK_POS} devicePath="/dev/fan0" projectTitle="Bell 407 Helicopter Engine" enabled={interactive}>
+      <Hotspot
+        id="heatsinkFan"
+        position={HEATSINK_POS}
+        devicePath="/dev/fan0"
+        projectTitle="Bell 407 Helicopter Engine"
+        enabled={interactive}
+      >
         <HeatsinkFan position={[0, 0, 0]} />
       </Hotspot>
 
-      <Hotspot id="soundCard" position={SOUND_CARD_POS} devicePath="/dev/snd0" projectTitle="JPod" enabled={interactive}>
+      <Hotspot
+        id="soundCard"
+        position={SOUND_CARD_POS}
+        devicePath="/dev/snd0"
+        projectTitle="JPod"
+        enabled={interactive}
+      >
         <SoundCard position={[0, 0, 0]} />
       </Hotspot>
 
-      <Hotspot id="gpu" position={GPU_POS} devicePath="/dev/gpu0" projectTitle="Vision-Assisted Pedestrian Detection" enabled={interactive}>
+      <Hotspot
+        id="gpu"
+        position={GPU_POS}
+        devicePath="/dev/gpu0"
+        projectTitle="Vision-Assisted Pedestrian Detection"
+        enabled={interactive}
+      >
         <Gpu position={[0, 0, 0]} />
       </Hotspot>
 
-      <Hotspot id="psu" position={PSU_POS} devicePath="/dev/psu0" projectTitle="About / Education" enabled={interactive}>
+      <Hotspot
+        id="psu"
+        position={PSU_POS}
+        devicePath="/dev/psu0"
+        projectTitle="About / Education"
+        enabled={interactive}
+      >
         <Psu position={[0, 0, 0]} />
       </Hotspot>
 
-      <Hotspot id="hdd" position={HDD_POS} devicePath="/dev/hdd0" deviceLabel="ide hard disk" enabled={interactive}>
+      <Hotspot
+        id="hdd"
+        position={HDD_POS}
+        devicePath="/dev/hdd0"
+        deviceLabel="ide hard disk"
+        enabled={interactive}
+      >
         <Hdd position={[0, 0, 0]} />
       </Hotspot>
-      <Hotspot id="cdromDrive" position={CDROM_POS} devicePath="/dev/cdrom0" deviceLabel="cd-rom drive" enabled={interactive}>
+      <Hotspot
+        id="cdromDrive"
+        position={CDROM_POS}
+        devicePath="/dev/cdrom0"
+        deviceLabel="cd-rom drive"
+        enabled={interactive}
+      >
         <CdromDrive position={[0, 0, 0]} />
       </Hotspot>
-      <Hotspot id="floppyDrive" position={FLOPPY_POS} devicePath="/dev/fd0" deviceLabel="3.5 inch floppy" enabled={interactive}>
+      <Hotspot
+        id="floppyDrive"
+        position={FLOPPY_POS}
+        devicePath="/dev/fd0"
+        deviceLabel="3.5 inch floppy"
+        enabled={interactive}
+      >
         <FloppyDrive position={[0, 0, 0]} />
       </Hotspot>
-      <Hotspot id="ribbonCables" position={RIBBON_POS} devicePath="/dev/ribbon0" deviceLabel="ide ribbon + power cables" enabled={interactive}>
+      <Hotspot
+        id="ribbonCables"
+        position={RIBBON_POS}
+        devicePath="/dev/ribbon0"
+        deviceLabel="ide ribbon + power cables"
+        enabled={interactive}
+      >
         <RibbonCables position={[0, 0, 0]} />
       </Hotspot>
     </group>

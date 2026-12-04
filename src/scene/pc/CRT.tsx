@@ -76,7 +76,13 @@ export default function CRT({ caseOpen, power }: { caseOpen: number; power: numb
             (CLAUDE.md §3 perf budget) */}
         <mesh position={[0, CRT_STAND_HEIGHT / 2, 0]} receiveShadow>
           <cylinderGeometry args={[0.1, 0.12, CRT_STAND_HEIGHT, 20]} />
-          <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.6} roughnessMap={noise} transparent opacity={opacity} />
+          <meshStandardMaterial
+            color={theme.pcPlasticDark}
+            roughness={0.6}
+            roughnessMap={noise}
+            transparent
+            opacity={opacity}
+          />
         </mesh>
 
         <group position={[0, CRT_STAND_HEIGHT, 0]}>
@@ -89,7 +95,14 @@ export default function CRT({ caseOpen, power }: { caseOpen: number; power: numb
             castShadow
             receiveShadow
           >
-            <meshStandardMaterial color={theme.pcPlastic} roughness={0.55} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
+            <meshStandardMaterial
+              color={theme.pcPlastic}
+              roughness={0.55}
+              roughnessMap={noise}
+              metalness={0.05}
+              transparent
+              opacity={opacity}
+            />
           </RoundedBox>
 
           {/* Tapered body, narrower, extending back to suggest the tube */}
@@ -101,7 +114,14 @@ export default function CRT({ caseOpen, power }: { caseOpen: number; power: numb
             castShadow
             receiveShadow
           >
-            <meshStandardMaterial color={theme.pcPlastic} roughness={0.55} roughnessMap={noise} metalness={0.05} transparent opacity={opacity} />
+            <meshStandardMaterial
+              color={theme.pcPlastic}
+              roughness={0.55}
+              roughnessMap={noise}
+              metalness={0.05}
+              transparent
+              opacity={opacity}
+            />
           </RoundedBox>
 
           {/* Screen — the terminal's canvas texture through the CRT shader (barrel curvature,
@@ -117,14 +137,13 @@ export default function CRT({ caseOpen, power }: { caseOpen: number; power: numb
             <planeGeometry args={[SCREEN_WIDTH, SCREEN_HEIGHT, 32, 32]} />
           </mesh>
 
-          {/* Glass layer on top — faint FIXED environment-strip reflection only, never a hot
-              specular glare from the key light. Clearcoat only (no `transmission`: that reads
-              the scene background behind it, which over this near-black void turned the glass a
-              milky white rather than a subtle reflection). Excluded from the key light's layer
-              (`NO_KEY_LIGHT_LAYER`, set via ref since R3F has no JSX prop for `layers`) so it
-              only ever picks up the `<Environment>` IBL, never a direct elliptical hot-spot —
-              CLAUDE.md §3.5 "CRT glass: no hot specular glare" (Phase 2f). The rounded-rect
-              alpha mask matches the shader's own cutout on the screen mesh below it. */}
+          {/* Glass layer on top — a flat dark tint only, no glare arc in idle or powered-on
+              views (CLAUDE.md §3 "Lighting without visible beams", Phase 2h). Excluded from the
+              key light's layer (`NO_KEY_LIGHT_LAYER`, set via ref since R3F has no JSX prop for
+              `layers`) so it never picks up a direct hot-spot; clearcoat is low and diffuse
+              enough (high `clearcoatRoughness`) that even the faint `<Environment>` IBL reads as
+              a soft sheen rather than a crisp reflected arc. The rounded-rect alpha mask matches
+              the shader's own cutout on the screen mesh below it. */}
           <mesh
             ref={(mesh: Mesh | null) => mesh?.layers.set(NO_KEY_LIGHT_LAYER)}
             position={[0, BODY_HEIGHT / 2, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2 + 0.0025]}
@@ -135,9 +154,9 @@ export default function CRT({ caseOpen, power }: { caseOpen: number; power: numb
               alphaMap={glassAlphaTexture}
               transparent
               opacity={opacity * 0.35}
-              roughness={0.05}
-              clearcoat={1}
-              clearcoatRoughness={0.08}
+              roughness={0.4}
+              clearcoat={0.2}
+              clearcoatRoughness={0.6}
               metalness={0}
             />
           </mesh>
@@ -145,13 +164,26 @@ export default function CRT({ caseOpen, power }: { caseOpen: number; power: numb
           {/* Brightness / contrast knobs, bottom-right of the bezel */}
           <Instances limit={2}>
             <cylinderGeometry args={[0.007, 0.007, 0.006, 14]} />
-            <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.5} transparent opacity={opacity} />
+            <meshStandardMaterial
+              color={theme.pcPlasticDark}
+              roughness={0.5}
+              transparent
+              opacity={opacity}
+            />
             <Instance
-              position={[CRT_WIDTH / 2 - 0.05, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
+              position={[
+                CRT_WIDTH / 2 - 0.05,
+                BODY_HEIGHT * 0.18,
+                CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2,
+              ]}
               rotation={[Math.PI / 2, 0, 0]}
             />
             <Instance
-              position={[CRT_WIDTH / 2 - 0.08, BODY_HEIGHT * 0.18, CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2]}
+              position={[
+                CRT_WIDTH / 2 - 0.08,
+                BODY_HEIGHT * 0.18,
+                CRT_DEPTH * 0.3 + CRT_DEPTH * 0.2,
+              ]}
               rotation={[Math.PI / 2, 0, 0]}
             />
           </Instances>

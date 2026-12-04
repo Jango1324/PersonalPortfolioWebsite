@@ -1,0 +1,225 @@
+/* Edge-fade choice panels — CLAUDE.md §3 "Edge-fade choice panels" (Phase 2h). `.stage` fills
+   the hud's middle-band spacer so the two panels can anchor to the actual screen edges, with the
+   3D canvas showing through between/behind them. */
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22%;
+  min-width: 11rem;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-headline);
+  color: var(--headline);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.35s ease,
+    width 0.35s ease,
+    opacity 0.35s ease;
+}
+
+.panel::before,
+.panel::after {
+  content: '';
+  position: absolute;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid rgba(237, 230, 214, 0.35);
+  transition: border-color 0.3s ease;
+}
+
+.panelLeft {
+  left: 0;
+  align-items: flex-start;
+  padding: 2.5rem 1.75rem;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  box-shadow: inset 2px 0 0 rgba(237, 230, 214, 0.18);
+}
+
+.panelLeft::before {
+  top: 1rem;
+  left: 1rem;
+  border-right: none;
+  border-bottom: none;
+}
+
+.panelLeft::after {
+  bottom: 1rem;
+  left: 1rem;
+  border-right: none;
+  border-top: none;
+}
+
+.panelRight {
+  right: 0;
+  align-items: flex-end;
+  padding: 2.5rem 1.75rem;
+  text-align: right;
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  box-shadow: inset -2px 0 0 rgba(237, 230, 214, 0.18);
+}
+
+.panelRight::before {
+  top: 1rem;
+  right: 1rem;
+  border-left: none;
+  border-bottom: none;
+}
+
+.panelRight::after {
+  bottom: 1rem;
+  right: 1rem;
+  border-left: none;
+  border-top: none;
+}
+
+.icon {
+  font-size: 1.1rem;
+  opacity: 0.7;
+  line-height: 1;
+}
+
+.label {
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.hint {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Hover/focus: gradient brightens + widens slightly, text glows a faint phosphor green, corner
+   brackets brighten. */
+.active {
+  width: 25%;
+}
+
+.panelLeft.active {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.65) 60%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.panelRight.active {
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.65) 60%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.active::before,
+.active::after {
+  border-color: rgba(57, 255, 136, 0.55);
+}
+
+.active .label {
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(57, 255, 136, 0.45);
+}
+
+.active .icon {
+  opacity: 1;
+}
+
+/* The other side dims a little while one is hovered/focused. */
+.dimmed {
+  opacity: 0.55;
+}
+
+.panel:disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}
+
+/* Mobile: the two panels become full-width bars under the PC rather than edge overlays —
+   CLAUDE.md §3 "Edge-fade choice panels": "Mobile: panels become two large full-width bars
+   under the PC." */
+@media (max-width: 37.5rem) {
+  .stage {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0 1rem 1rem;
+  }
+
+  .panel {
+    position: static;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    align-items: center;
+    text-align: center;
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid rgba(237, 230, 214, 0.25);
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .panelLeft,
+  .panelRight {
+    box-shadow: none;
+    text-align: center;
+    align-items: center;
+  }
+
+  .panel::before,
+  .panel::after {
+    display: none;
+  }
+
+  .label {
+    font-size: 1.3rem;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .active {
+    width: 100%;
+    border-color: rgba(57, 255, 136, 0.5);
+  }
+}

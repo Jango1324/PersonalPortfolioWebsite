@@ -9,25 +9,42 @@ const reduced = prefersReducedMotion();
 const IDLE_SPIN_SPEED = 6;
 const HOVER_SPIN_SPEED = 22;
 const BLADE_COUNT = 7;
+
+/** Square aluminium fin block — CLAUDE.md §3 "Recognizable parts" (Phase 6c): a grid of thin
+ * parallel fins rather than Phase 6's round finned cylinder, so it reads as a classic late-90s
+ * slab heatsink. */
+const BLOCK_SIZE = 0.052;
+const BLOCK_HEIGHT = 0.032;
+const FIN_COUNT = 9;
+const FIN_SPACING = BLOCK_SIZE / FIN_COUNT;
+const fins = Array.from(
+  { length: FIN_COUNT },
+  (_, i) => -BLOCK_SIZE / 2 + FIN_SPACING / 2 + i * FIN_SPACING,
+);
+
+/** 60mm fan on top — a square frame with 4 corner screw bosses, a black hub and blades
+ * spinning around the vertical axis (speeds up on hover, same as Phase 6). */
+const FAN_SIZE = 0.06;
+const FAN_HEIGHT = 0.014;
 const blades = Array.from({ length: BLADE_COUNT }, (_, i) => {
   const angle = (i / BLADE_COUNT) * Math.PI * 2;
   return {
-    position: [Math.cos(angle) * 0.015, 0, Math.sin(angle) * 0.015] as [number, number, number],
+    position: [Math.cos(angle) * 0.011, 0, Math.sin(angle) * 0.011] as [number, number, number],
     rotation: [0, -angle, 0] as [number, number, number],
   };
 });
+const CORNER_OFFSET = FAN_SIZE / 2 - 0.004;
+const corners: [number, number][] = [
+  [-CORNER_OFFSET, -CORNER_OFFSET],
+  [CORNER_OFFSET, -CORNER_OFFSET],
+  [-CORNER_OFFSET, CORNER_OFFSET],
+  [CORNER_OFFSET, CORNER_OFFSET],
+];
 
-const FIN_COUNT = 10;
-const FIN_RADIUS = 0.034;
-const fins = Array.from({ length: FIN_COUNT }, (_, i) => {
-  const angle = (i / FIN_COUNT) * Math.PI * 2;
-  return [Math.cos(angle) * FIN_RADIUS, Math.sin(angle) * FIN_RADIUS] as [number, number];
-});
-
-/** CPU heatsink + fan — Bell 407 Helicopter Engine project (CLAUDE.md §3 table). An aluminium
- * fin stack rings the heatsink base; the fan on top keeps its idle spin (speeds up on hover —
- * wired via `Hotspot`'s `isHovered`, see `Tower.tsx`). Phase 6: fixed at its assembled position,
- * revealed by the side-panel door opening rather than exploding apart. */
+/** CPU heatsink + fan — Bell 407 Helicopter Engine project (CLAUDE.md §3 table). A square
+ * aluminium fin-stack block with a 60mm black fan on top, spinning (speeds up on hover — wired
+ * via `Hotspot`'s shared `hoveredPart`, see `Tower.tsx`). Fixed at its assembled position over
+ * the CPU socket, revealed by the side-panel door opening rather than exploding apart. */
 export default function HeatsinkFan({ position }: { position: [number, number, number] }) {
   const fanRef = useRef<Group>(null);
 
@@ -43,28 +60,48 @@ export default function HeatsinkFan({ position }: { position: [number, number, n
 
   return (
     <group name="heatsink-fan" position={position}>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[0.03, 0.03, 0.03, 16]} />
-        <meshStandardMaterial color="#9a9a94" metalness={0.6} roughness={0.4} />
+      {/* Base block the fins/fan sit on */}
+      <mesh position={[0, BLOCK_HEIGHT * 0.15, 0]} castShadow receiveShadow>
+        <boxGeometry args={[BLOCK_SIZE, BLOCK_HEIGHT * 0.3, BLOCK_SIZE]} />
+        <meshStandardMaterial color="#9a9a94" metalness={0.65} roughness={0.35} />
       </mesh>
-      {/* Aluminium fin stack — thin radiating fins around the base, raw-metal finish */}
+
+      {/* Parallel aluminium fins, two perpendicular grids for a real finned-block look */}
       <Instances limit={FIN_COUNT} castShadow>
-        <boxGeometry args={[0.001, 0.028, 0.012]} />
-        <meshStandardMaterial color="#c4c4c0" metalness={0.75} roughness={0.3} />
-        {fins.map(([x, z], i) => (
-          <Instance key={i} position={[x, 0.005, z]} rotation={[0, Math.atan2(x, z), 0]} />
+        <boxGeometry args={[0.0015, BLOCK_HEIGHT, BLOCK_SIZE - 0.002]} />
+        <meshStandardMaterial color="#c8c8c2" metalness={0.75} roughness={0.28} />
+        {fins.map((x, i) => (
+          <Instance key={i} position={[x, BLOCK_HEIGHT / 2, 0]} />
         ))}
       </Instances>
-      <group ref={fanRef} position={[0, 0.02, 0]}>
-        <mesh rotation-x={Math.PI / 2} castShadow>
-          <cylinderGeometry args={[0.028, 0.028, 0.01, 16]} />
-          <meshStandardMaterial color="#1c1c1c" roughness={0.5} />
+
+      <group ref={fanRef} position={[0, BLOCK_HEIGHT + FAN_HEIGHT / 2, 0]}>
+        {/* Fan frame — square with rounded-feeling corner bosses */}
+        <mesh castShadow>
+          <boxGeometry args={[FAN_SIZE, FAN_HEIGHT, FAN_SIZE]} />
+          <meshStandardMaterial color="#141414" roughness={0.55} />
+        </mesh>
+        <Instances limit={4}>
+          <cylinderGeometry args={[0.0035, 0.0035, FAN_HEIGHT + 0.001, 10]} />
+          <meshStandardMaterial color="#0a0a0a" roughness={0.5} />
+          {corners.map(([x, z], i) => (
+            <Instance key={i} position={[x, 0, z]} />
+          ))}
+        </Instances>
+        {/* Hub + blades, visible through the frame's open centre */}
+        <mesh rotation-x={Math.PI / 2} position={[0, FAN_HEIGHT / 2 - 0.001, 0]}>
+          <cylinderGeometry args={[0.009, 0.009, 0.006, 16]} />
+          <meshStandardMaterial color="#2a2a2a" roughness={0.5} />
         </mesh>
         <Instances limit={BLADE_COUNT}>
-          <boxGeometry args={[0.012, 0.004, 0.022]} />
+          <boxGeometry args={[0.009, 0.0035, 0.018]} />
           <meshStandardMaterial color="#2a2a2a" roughness={0.5} />
           {blades.map((blade, i) => (
-            <Instance key={i} position={blade.position} rotation={blade.rotation} />
+            <Instance
+              key={i}
+              position={[blade.position[0], FAN_HEIGHT / 2 - 0.002, blade.position[2]]}
+              rotation={blade.rotation}
+            />
           ))}
         </Instances>
       </group>

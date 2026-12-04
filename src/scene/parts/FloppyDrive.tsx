@@ -7,7 +7,7 @@ export default function FloppyDrive({ position }: { position: [number, number, n
     <group name="floppy-drive" position={position}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.102, 0.026, 0.147]} />
-        <meshStandardMaterial color={theme.pcPlasticDark} roughness={0.6} />
+        <meshStandardMaterial color={theme.pcPlastic} roughness={0.6} />
       </mesh>
       {/* Disk slot */}
       <mesh position={[0, 0.003, 0.0736]}>
@@ -21,7 +21,12 @@ export default function FloppyDrive({ position }: { position: [number, number, n
       </mesh>
       <mesh position={[-0.04, -0.008, 0.0736]}>
         <boxGeometry args={[0.004, 0.0015, 0.0012]} />
-        <meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.3} toneMapped={false} />
+        <meshStandardMaterial
+          color={theme.accent}
+          emissive={theme.accent}
+          emissiveIntensity={0.3}
+          toneMapped={false}
+        />
       </mesh>
     </group>
   );

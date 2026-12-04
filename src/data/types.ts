@@ -12,13 +12,13 @@ export interface Person {
 
 export type ProjectCategory = 'software' | 'hardware';
 
-/** Hardware projects map onto one named mesh group inside the 3D PC teardown (CLAUDE.md §3).
- * The non-project set-dressing ids (`gpu`/`hdd`/`cdromDrive`/`floppyDrive`/`ribbonCables`) are
- * included too, purely so `Hotspot`'s shared `hoveredPart` plumbing can address them — they never
- * resolve to real content via `getPartContent` (Phase 2g's hover-only device callouts). */
+/** Hardware projects map onto one named mesh group inside the open PC case (CLAUDE.md §3). The
+ * non-project set-dressing ids (`hdd`/`cdromDrive`/`floppyDrive`/`ribbonCables`) are included too,
+ * purely so `Hotspot`'s shared `hoveredPart` plumbing can address them — they never resolve to
+ * real content via `getPartContent` (hover-only device callouts). The webcam (Phase 6: a static
+ * CRT accessory, no longer tied to a project or focusable) is intentionally not a `PartId`. */
 export type PartId =
   | 'soundCard'
-  | 'webcam'
   | 'heatsinkFan'
   | 'motherboard'
   | 'psu'

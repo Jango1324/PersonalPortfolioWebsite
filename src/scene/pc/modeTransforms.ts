@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useAppStore } from '../../state/store';
 import { prefersReducedMotion } from '../reducedMotion';
-import { FACING_DURATION, POWER_DURATION, EXPLODE_DURATION, FOCUS_DURATION } from '../sceneConstants';
+import { FACING_DURATION, POWER_DURATION, CASE_OPEN_DURATION, FOCUS_DURATION } from '../sceneConstants';
 
 /**
  * Tweens a single 0..1 (or arbitrary numeric) value toward `target` whenever
@@ -61,17 +61,17 @@ export interface ModeTransforms {
   facing: number;
   /** 0 = CRT dark/idle, 1 = powered on, camera dollied fully into the screen. */
   power: number;
-  /** 0 = tower closed/assembled, 1 = fully exploded teardown view. */
-  explode: number;
-  /** 0 = exploded overview, 1 = camera flown in on the focused part. */
+  /** 0 = case closed, 1 = side panel fully open and camera pushed into the interior. */
+  caseOpen: number;
+  /** 0 = interior overview, 1 = camera eased in on the focused part. */
   focusT: number;
 }
 
 /**
  * Owns the four driving scalars for every post-idle transition — CLAUDE.md
- * §3/§4: facing, power-on, explode, and per-part focus. Each is just "what
+ * §3/§4: facing, power-on, case-open, and per-part focus. Each is just "what
  * value does the *current* mode want", tweened whenever that target
- * changes; because the target for `facing`/`power`/`explode` is already 0
+ * changes; because the target for `facing`/`power`/`caseOpen` is already 0
  * once `mode` is back to `'idle'`, playing a mode's entry and exit is the
  * same tween running in opposite directions — there's no separate "reverse"
  * timeline to maintain.
@@ -80,17 +80,17 @@ export function useModeTransforms(): ModeTransforms {
   const mode = useAppStore((s) => s.mode);
   const advanceAfterFacing = useAppStore((s) => s._advanceAfterFacing);
   const advanceAfterPoweringOn = useAppStore((s) => s._advanceAfterPoweringOn);
-  const advanceAfterExploding = useAppStore((s) => s._advanceAfterExploding);
+  const advanceAfterOpening = useAppStore((s) => s._advanceAfterOpening);
 
   const facingTarget = mode === 'idle' ? 0 : 1;
   const powerTarget = mode === 'poweringOn' || mode === 'booting' || mode === 'terminal' ? 1 : 0;
-  const explodeTarget = mode === 'exploding' || mode === 'exploded' || mode === 'focus' ? 1 : 0;
+  const caseOpenTarget = mode === 'opening' || mode === 'open' || mode === 'focus' ? 1 : 0;
   const focusTarget = mode === 'focus' ? 1 : 0;
 
   const facing = useTweenedValue(facingTarget, FACING_DURATION, advanceAfterFacing);
   const power = useTweenedValue(powerTarget, POWER_DURATION, advanceAfterPoweringOn);
-  const explode = useTweenedValue(explodeTarget, EXPLODE_DURATION, advanceAfterExploding);
+  const caseOpen = useTweenedValue(caseOpenTarget, CASE_OPEN_DURATION, advanceAfterOpening);
   const focusT = useTweenedValue(focusTarget, FOCUS_DURATION);
 
-  return { facing, power, explode, focusT };
+  return { facing, power, caseOpen, focusT };
 }

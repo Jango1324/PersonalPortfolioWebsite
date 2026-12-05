@@ -1,0 +1,29 @@
+.wrap {
+  height: 100%;
+  overflow-y: auto;
+  background: #fff;
+  padding: 8px;
+  font-family: var(--font-ui, sans-serif);
+  font-size: 13px;
+}
+
+.repo {
+  border-bottom: 1px solid #ddd;
+  padding: 6px 2px;
+}
+
+.repoName {
+  font-weight: bold;
+  color: #0000ee;
+}
+
+.meta {
+  color: #555;
+  font-size: 11px;
+}
+
+.note {
+  color: #777;
+  font-size: 11px;
+  margin-top: 8px;
+}

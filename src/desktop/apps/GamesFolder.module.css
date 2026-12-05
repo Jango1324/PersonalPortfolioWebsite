@@ -1,0 +1,10 @@
+.wrap {
+  height: 100%;
+  overflow: auto;
+  background: #fff;
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-content: flex-start;
+}

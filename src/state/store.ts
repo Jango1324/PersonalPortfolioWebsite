@@ -8,6 +8,7 @@ export type Mode =
   | 'poweringOn'
   | 'booting'
   | 'terminal'
+  | 'desktop'
   | 'opening'
   | 'open'
   | 'focus';
@@ -60,6 +61,8 @@ interface AppState {
   openUp: () => void;
   /** open -> focus. No-ops unless currently open. */
   focusPart: (id: PartId) => void;
+  /** terminal -> desktop ("startx" — CLAUDE.md §5 Phase 4). No-ops unless currently terminal. */
+  openDesktop: () => void;
   setHoveredPart: (id: PartId | null) => void;
   setHoveredChoiceSide: (side: 'power' | 'open' | null) => void;
   /** focus -> open; open -> idle (close the case); terminal/poweringOn/booting -> idle (same as exit). */
@@ -97,13 +100,30 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   openUp: () => {
-    if (get().mode !== 'idle') return;
-    set({ mode: 'facing', facingTarget: 'open' });
+    const mode = get().mode;
+    if (mode === 'idle') {
+      set({ mode: 'facing', facingTarget: 'open' });
+      return;
+    }
+    // The terminal's `hardware` command (CLAUDE.md §5) switches modes directly, without
+    // returning to `idle` first: the PC is already facing the camera (`terminal`'s own
+    // `facing` target is 1, same as `facing`/`opening`'s), so re-entering `facing` here would
+    // be a no-op tween (target unchanged, 1 -> 1) whose `onReachTarget` never fires — leaving
+    // mode stuck. Going straight to `opening` instead is both correct (no re-face needed) and
+    // relies only on `powerTarget`/`caseOpenTarget`'s genuine 1->0 / 0->1 transitions.
+    if (mode === 'terminal' || mode === 'desktop') {
+      set({ mode: 'opening', facingTarget: 'open' });
+    }
   },
 
   focusPart: (id) => {
     if (get().mode !== 'open') return;
     set({ mode: 'focus', focusedPart: id, hoveredPart: null });
+  },
+
+  openDesktop: () => {
+    if (get().mode !== 'terminal') return;
+    set({ mode: 'desktop' });
   },
 
   setHoveredPart: (id) => set({ hoveredPart: id }),
@@ -116,14 +136,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ mode: 'open', focusedPart: null });
     } else if (mode === 'open') {
       set({ mode: 'idle', facingTarget: null, hoveredPart: null });
-    } else if (mode === 'terminal') {
+    } else if (mode === 'terminal' || mode === 'desktop') {
       set({ mode: 'idle', facingTarget: null });
     }
   },
 
   exit: () => {
     const { mode } = get();
-    if (mode === 'terminal' || mode === 'booting' || mode === 'poweringOn') {
+    if (mode === 'terminal' || mode === 'booting' || mode === 'poweringOn' || mode === 'desktop') {
       set({ mode: 'idle', facingTarget: null });
     }
   },

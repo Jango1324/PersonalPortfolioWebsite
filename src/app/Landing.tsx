@@ -12,6 +12,7 @@ import ChoicePanels from './ChoicePanels';
 import styles from './Landing.module.css';
 
 const Scene = lazy(() => import('../scene/Scene'));
+const Desktop = lazy(() => import('../desktop/Desktop'));
 
 const NAME_WORDS = ['MEIRBEK', 'ZHANGIR'];
 const TAGLINE_WORDS = ['PERSONAL', 'WEBSITE'];
@@ -144,6 +145,11 @@ export default function Landing() {
       <ProjectPanel />
       <TerminalInputCapture />
       <PlainTextTerminal />
+      {mode === 'desktop' && (
+        <Suspense fallback={null}>
+          <Desktop />
+        </Suspense>
+      )}
     </main>
   );
 }

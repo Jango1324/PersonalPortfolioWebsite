@@ -3,14 +3,9 @@
   inset: 0;
   z-index: 10;
   background: #05100a;
-  color: var(--accent);
-  font-family: var(--font-terminal);
-  font-size: 22px;
-  padding: 2rem;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s ease;
-  overflow-y: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -36,29 +31,6 @@
   .scanlines {
     display: none;
   }
-}
-
-.lines {
-  margin: 0 0 1.5rem;
-  white-space: pre-wrap;
-  text-shadow: 0 0 6px rgba(57, 255, 136, 0.5);
-}
-
-.prompt {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-}
-
-.prompt input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--accent);
-  font-family: var(--font-terminal);
-  font-size: 22px;
-  outline: none;
-  text-shadow: 0 0 6px rgba(57, 255, 136, 0.5);
 }
 
 .topBar {

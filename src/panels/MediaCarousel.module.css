@@ -1,0 +1,87 @@
+.carousel {
+  margin: 0 0 1.25rem;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: #050505;
+  border: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+}
+
+.media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--muted) 10%, transparent),
+    color-mix(in srgb, var(--muted) 10%, transparent) 10px,
+    transparent 10px,
+    transparent 20px
+  );
+}
+
+.placeholderIcon {
+  font-size: 1.5rem;
+  opacity: 0.6;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
+  border-radius: 50%;
+  width: 1.8rem;
+  height: 1.8rem;
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.arrow:hover,
+.arrow:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.dotActive {
+  background: var(--accent);
+  border-color: var(--accent);
+}

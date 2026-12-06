@@ -1,12 +1,22 @@
 import { useState } from 'react';
 import { projects } from '../../data/projects';
+import { projectToDetailContent } from '../../data/partContent';
+import ProjectDetail from '../../panels/ProjectDetail';
 import styles from './MyProjects.module.css';
 
 /** The "My Projects" desktop app — CLAUDE.md §5 Phase 4. Reuses `src/data/projects.ts` directly,
- * the same single source of truth the terminal's `ls projects`/`open <project>` read from. */
+ * the same single source of truth the terminal's `ls projects`/`open <project>` read from.
+ * Phase 6b: the detail pane is now the same shared `ProjectDetail` the 3D teardown's
+ * `ProjectPanel.tsx` uses — role, "What I built" bullets, Stack/Hardware chips, media carousel,
+ * links, prev/next — so this window and the case-opening panel are genuinely the same panel, not
+ * two parallel implementations. No micro-demo here: those are keyed to "a part focused" inside
+ * the open case, which isn't this window's context. */
 export default function MyProjects() {
   const [selected, setSelected] = useState(projects[0]?.slug ?? '');
-  const project = projects.find((p) => p.slug === selected);
+  const index = projects.findIndex((p) => p.slug === selected);
+  const project = index >= 0 ? projects[index] : undefined;
+
+  const goTo = (i: number) => setSelected(projects[(i + projects.length) % projects.length].slug);
 
   return (
     <div className={styles.wrap}>
@@ -24,38 +34,13 @@ export default function MyProjects() {
       </div>
       <div className={styles.detail}>
         {project && (
-          <>
-            <h3>{project.title}</h3>
-            <div className={styles.meta}>
-              {project.dates}
-              {project.location ? ` — ${project.location}` : ''} · {project.category}
-            </div>
-            <p>{project.summary}</p>
-            <div>
-              <strong>Stack:</strong> {project.stack.join(', ')}
-            </div>
-            <ul className={styles.bullets}>
-              {project.bullets.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-            <div className={styles.links}>
-              {project.links?.github && (
-                <div>
-                  <a href={project.links.github} target="_blank" rel="noreferrer">
-                    GitHub ↗
-                  </a>
-                </div>
-              )}
-              {project.links?.demo && (
-                <div>
-                  <a href={project.links.demo} target="_blank" rel="noreferrer">
-                    Demo / paper ↗
-                  </a>
-                </div>
-              )}
-            </div>
-          </>
+          <ProjectDetail
+            content={projectToDetailContent(project)}
+            onPrev={() => goTo(index - 1)}
+            onNext={() => goTo(index + 1)}
+            prevLabel={projects[(index - 1 + projects.length) % projects.length].title}
+            nextLabel={projects[(index + 1) % projects.length].title}
+          />
         )}
       </div>
     </div>

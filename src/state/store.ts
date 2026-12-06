@@ -59,7 +59,7 @@ interface AppState {
   powerOn: () => void;
   /** Idle -> facing(open). No-ops unless currently idle. */
   openUp: () => void;
-  /** open -> focus. No-ops unless currently open. */
+  /** open -> focus, or focus -> focus (Phase 6b prev/next). No-ops otherwise. */
   focusPart: (id: PartId) => void;
   /** terminal -> desktop ("startx" — CLAUDE.md §5 Phase 4). No-ops unless currently terminal. */
   openDesktop: () => void;
@@ -117,7 +117,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   focusPart: (id) => {
-    if (get().mode !== 'open') return;
+    const mode = get().mode;
+    // Phase 6b adds prev/next inside the project panel itself, which calls this again while
+    // already in `focus` (jumping straight from one part's content to another's) — allow that
+    // alongside the original `open` -> `focus` entry point. The camera's `FOCUS_CAMERA_OFFSETS`
+    // lerp (CameraRig.tsx) just re-targets at the new part's offset; it isn't a dedicated tween
+    // between two focus poses, so a prev/next jump reads as a quick snap rather than an eased
+    // move — acceptable for now, a future pass could ease between offsets directly.
+    if (mode !== 'open' && mode !== 'focus') return;
     set({ mode: 'focus', focusedPart: id, hoveredPart: null });
   },
 

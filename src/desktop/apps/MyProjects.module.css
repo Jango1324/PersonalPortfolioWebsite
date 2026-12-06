@@ -6,7 +6,7 @@
 }
 
 .list {
-  width: 180px;
+  width: 170px;
   flex-shrink: 0;
   overflow-y: auto;
   border-right: 1px solid #888;
@@ -34,28 +34,12 @@
   color: #fff;
 }
 
+/* Phase 6b: the detail pane now hosts the shared, site-styled `ProjectDetail` — a deliberate
+   contrast with the win98 chrome around it (the OS shell stays retro; "opening a file" reveals
+   the modern portfolio look), rather than re-skinning ProjectDetail to match 98.css. */
 .detail {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
-  background: #fff;
-}
-
-.detail h3 {
-  margin: 0 0 4px;
-}
-
-.meta {
-  color: #555;
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.bullets {
-  margin: 8px 0;
-  padding-left: 18px;
-}
-
-.links a {
-  color: #0000ee;
+  padding: 16px;
+  background: var(--surface);
 }

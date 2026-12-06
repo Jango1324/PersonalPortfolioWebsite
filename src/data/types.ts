@@ -32,18 +32,40 @@ export type PartId =
 export interface ProjectLinks {
   github?: string;
   demo?: string;
+  /** A paper/publication link, e.g. UniToMBench's arXiv page. */
+  paper?: string;
+  /** A deployed/live link, distinct from a recorded `demo`. */
+  live?: string;
+}
+
+/** One media item for a project panel's carousel — CLAUDE.md §7: "photos, short muted looping
+ * MP4/WebM demos, CAD renders", living under `public/projects/<slug>/`. `MediaCarousel.tsx`
+ * falls back to a placeholder card per-item if the file 404s, so these can be declared ahead of
+ * the real asset landing (see README "Content checklist"). */
+export interface ProjectMedia {
+  type: 'image' | 'video';
+  /** Path under `public/`, e.g. `/projects/jpod/device-01.jpg`. */
+  src: string;
+  alt: string;
 }
 
 export interface Project {
   slug: string;
   title: string;
   category: ProjectCategory;
+  /** One-line role/title shown under the project title in the panel, e.g. "Full Stack Developer". */
+  role: string;
   dates: string;
   location?: string;
   summary: string;
+  /** Software/tooling chips — rendered under the panel's "Stack" heading. */
   stack: string[];
+  /** Hardware parts/protocols/physical skills, kept distinct from `stack` — rendered under the
+   * panel's "Hardware / Skills" heading. Omit for purely-software projects. */
+  hardwareSkills?: string[];
   bullets: string[];
   links?: ProjectLinks;
+  media?: ProjectMedia[];
   /** Only set for hardware projects — the 3D part they live on and its idle animation note. */
   componentMesh?: PartId;
   idleDetail?: string;

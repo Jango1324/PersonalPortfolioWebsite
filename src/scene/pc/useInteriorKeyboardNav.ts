@@ -18,6 +18,15 @@ export function useInteriorKeyboardNav(active: boolean): void {
   useEffect(() => {
     if (!active) return undefined;
 
+    // The "Open it up" choice panel that was just clicked becomes `disabled` the instant `mode`
+    // leaves `idle` (CLAUDE.md §3 edge-fade panels); browsers auto-shift focus off a disabled
+    // element onto the next focusable one in DOM order — here, the "Close it up" button that
+    // appears in the same spot. Left alone, that stray native focus means a later Enter (meant
+    // for whichever part is hovered below) also natively activates that focused button, closing
+    // the case out from under the user. Clearing focus once, on entry, avoids relying on Enter's
+    // own handler to defend against every element that could end up focused.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {
         e.preventDefault();

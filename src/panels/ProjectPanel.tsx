@@ -46,8 +46,12 @@ export default function ProjectPanel() {
     if (!panel) return undefined;
 
     lastFocusedBeforeOpenRef.current = document.activeElement as HTMLElement | null;
-    const closeButton = panel.querySelector<HTMLElement>(`.${styles.close}`);
-    closeButton?.focus();
+    // Focus the panel container itself, not the close button: opening via Enter (interior
+    // keyboard nav) still has that Enter key's own keyup in flight, and a button freshly
+    // focused when that keyup lands gets Chromium's native "Enter-on-a-focused-button" click
+    // synthesized on it — instantly closing the panel it just opened. A plain, non-interactive
+    // focus target has no such default action to trigger.
+    panel.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
@@ -78,6 +82,7 @@ export default function ProjectPanel() {
   return (
     <aside
       ref={panelRef}
+      tabIndex={-1}
       className={`${styles.panel} ${open ? styles.open : ''}`}
       aria-hidden={!open}
       aria-label={content ? `${content.title} project details` : 'Project details'}

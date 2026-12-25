@@ -14,6 +14,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
     "logo": "node scripts/ascii-logo.mjs",
+    "render-parts": "node scripts/render-parts.mjs",
+    "og-image": "node scripts/generate-og-image.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
@@ -35,6 +37,7 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
+    "@vercel/analytics": "^2.0.1",
     "98.css": "^0.1.21",
     "chess.js": "^1.4.0",
     "gsap": "^3.15.1",

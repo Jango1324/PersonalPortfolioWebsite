@@ -27,6 +27,13 @@ test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 // of the default 30s budget just waiting for the Scene chunk to mount, before a test's own flow
 // even starts — bump every test in this file rather than re-deriving this per test.
 test.setTimeout(150_000);
+// The file comment above says "Chromium-only" — actually enforce it (nothing else in this file
+// or playwright.config.ts restricts which project runs a given spec file), otherwise this heavy,
+// slow suite silently triples in CI cost across all 3 configured engines for no added coverage.
+// eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring pattern here
+test.beforeEach(({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'deep 3D interaction flows run on Chromium only');
+});
 
 const CLICKABLE_PARTS = ['motherboard', 'ram', 'heatsinkFan', 'soundCard', 'gpu', 'psu'];
 const ANIM_TIMEOUT = 20_000;

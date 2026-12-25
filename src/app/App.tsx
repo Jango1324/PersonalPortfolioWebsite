@@ -13,6 +13,9 @@ import { shouldUseLite } from '../fallback/detectLite';
 // never settled in WebKit specifically. Landing's own shell is cheap regardless (the actual
 // weight — Scene/Terminal/ProjectPanel — was already split out within Landing.tsx beforehand).
 const Lite = lazy(() => import('../fallback/Lite'));
+// `scripts/render-parts.mjs`'s own harness only — never linked from the real site, lazy so it
+// never touches the bundle anyone else loads.
+const PartRenderStage = lazy(() => import('../dev/PartRenderStage'));
 
 function Home() {
   // Computed once per mount (not on every render) — "Try 3D anyway" below flips it live for the
@@ -26,6 +29,15 @@ function Home() {
 }
 
 export default function App() {
+  const renderPart = new URLSearchParams(window.location.search).get('renderPart');
+  if (renderPart) {
+    return (
+      <Suspense fallback={null}>
+        <PartRenderStage part={renderPart} />
+      </Suspense>
+    );
+  }
+
   return (
     <BrowserRouter>
       <Routes>

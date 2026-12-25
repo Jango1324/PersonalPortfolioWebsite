@@ -17,14 +17,17 @@ const Desktop = lazy(() => import('../desktop/Desktop'));
 const NAME_WORDS = ['MEIRBEK', 'ZHANGIR'];
 const TAGLINE_WORDS = ['PERSONAL', 'WEBSITE'];
 
-/** Real renders of the 3D parts (screenshotted from the live scene, not faked) for the 4 parts
- * whose on-screen position could be pinned down precisely; the other 2 fall back to a plain
- * device-path tile rather than a misleading crop of the wrong part. */
+/** Real renders of the 3D parts — `scripts/render-parts.mjs`, each isolated in its own scene via
+ * `src/dev/PartRenderStage.tsx` rather than cropped from the assembled interior, so all 6 (not
+ * just the ones whose on-screen position in the full scene could be pinned down precisely) get a
+ * real, correctly-identified image. */
 const PART_IMAGES: Partial<Record<PartId, string>> = {
-  motherboard: '/lite/part-motherboard.webp',
-  heatsinkFan: '/lite/part-heatsinkFan.webp',
-  gpu: '/lite/part-gpu.webp',
-  psu: '/lite/part-psu.webp',
+  motherboard: '/lite/parts/motherboard.webp',
+  ram: '/lite/parts/ram.webp',
+  heatsinkFan: '/lite/parts/heatsinkFan.webp',
+  soundCard: '/lite/parts/soundCard.webp',
+  gpu: '/lite/parts/gpu.webp',
+  psu: '/lite/parts/psu.webp',
 };
 
 const DEVICE_PATHS: Partial<Record<PartId, string>> = {

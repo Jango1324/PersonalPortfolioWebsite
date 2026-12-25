@@ -8,6 +8,7 @@ export type Mode =
   | 'poweringOn'
   | 'booting'
   | 'terminal'
+  | 'desktop'
   | 'opening'
   | 'open'
   | 'focus';
@@ -58,8 +59,10 @@ interface AppState {
   powerOn: () => void;
   /** Idle -> facing(open). No-ops unless currently idle. */
   openUp: () => void;
-  /** open -> focus. No-ops unless currently open. */
+  /** open -> focus, or focus -> focus (Phase 6b prev/next). No-ops otherwise. */
   focusPart: (id: PartId) => void;
+  /** terminal -> desktop ("startx" — CLAUDE.md §5 Phase 4). No-ops unless currently terminal. */
+  openDesktop: () => void;
   setHoveredPart: (id: PartId | null) => void;
   setHoveredChoiceSide: (side: 'power' | 'open' | null) => void;
   /** focus -> open; open -> idle (close the case); terminal/poweringOn/booting -> idle (same as exit). */
@@ -97,13 +100,37 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   openUp: () => {
-    if (get().mode !== 'idle') return;
-    set({ mode: 'facing', facingTarget: 'open' });
+    const mode = get().mode;
+    if (mode === 'idle') {
+      set({ mode: 'facing', facingTarget: 'open' });
+      return;
+    }
+    // The terminal's `hardware` command (CLAUDE.md §5) switches modes directly, without
+    // returning to `idle` first: the PC is already facing the camera (`terminal`'s own
+    // `facing` target is 1, same as `facing`/`opening`'s), so re-entering `facing` here would
+    // be a no-op tween (target unchanged, 1 -> 1) whose `onReachTarget` never fires — leaving
+    // mode stuck. Going straight to `opening` instead is both correct (no re-face needed) and
+    // relies only on `powerTarget`/`caseOpenTarget`'s genuine 1->0 / 0->1 transitions.
+    if (mode === 'terminal' || mode === 'desktop') {
+      set({ mode: 'opening', facingTarget: 'open' });
+    }
   },
 
   focusPart: (id) => {
-    if (get().mode !== 'open') return;
+    const mode = get().mode;
+    // Phase 6b adds prev/next inside the project panel itself, which calls this again while
+    // already in `focus` (jumping straight from one part's content to another's) — allow that
+    // alongside the original `open` -> `focus` entry point. The camera's `FOCUS_CAMERA_OFFSETS`
+    // lerp (CameraRig.tsx) just re-targets at the new part's offset; it isn't a dedicated tween
+    // between two focus poses, so a prev/next jump reads as a quick snap rather than an eased
+    // move — acceptable for now, a future pass could ease between offsets directly.
+    if (mode !== 'open' && mode !== 'focus') return;
     set({ mode: 'focus', focusedPart: id, hoveredPart: null });
+  },
+
+  openDesktop: () => {
+    if (get().mode !== 'terminal') return;
+    set({ mode: 'desktop' });
   },
 
   setHoveredPart: (id) => set({ hoveredPart: id }),
@@ -116,14 +143,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ mode: 'open', focusedPart: null });
     } else if (mode === 'open') {
       set({ mode: 'idle', facingTarget: null, hoveredPart: null });
-    } else if (mode === 'terminal') {
+    } else if (mode === 'terminal' || mode === 'desktop') {
       set({ mode: 'idle', facingTarget: null });
     }
   },
 
   exit: () => {
     const { mode } = get();
-    if (mode === 'terminal' || mode === 'booting' || mode === 'poweringOn') {
+    if (mode === 'terminal' || mode === 'booting' || mode === 'poweringOn' || mode === 'desktop') {
       set({ mode: 'idle', facingTarget: null });
     }
   },

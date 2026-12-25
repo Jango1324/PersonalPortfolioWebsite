@@ -1,13 +1,16 @@
 import { useAnimatedCanvasTexture } from '../scene/canvasTexture';
 import { useAppStore } from '../state/store';
 import { useTerminalStore } from './terminalStore';
+import { getTheme } from './themes';
+import type { Line } from './line';
 
 const WIDTH = 2048;
 const HEIGHT = 1536;
 /** Canvas redraw rate — plenty for a blinking cursor and warm-up animation without burning frame time. */
 const DRAW_FPS = 12;
-const FONT = `56px 'VT323', monospace`;
-const LINE_HEIGHT = 64;
+const FONT = `40px 'VT323', monospace`;
+const CHAR_WIDTH = 22.5;
+const LINE_HEIGHT = 44;
 const MAX_VISIBLE_LINES = Math.floor((HEIGHT - 120) / LINE_HEIGHT);
 
 function drawWarmup(ctx: CanvasRenderingContext2D, w: number, h: number, warmupT: number) {
@@ -37,21 +40,38 @@ function drawWarmup(ctx: CanvasRenderingContext2D, w: number, h: number, warmupT
   ctx.globalAlpha = 1;
 }
 
+/** Draws one `Line` (an array of coloured spans) left-to-right at a fixed monospace cell width,
+ * so columns line up — the neofetch logo/info zip and the matrix/snake grids both depend on
+ * every character occupying the same width regardless of colour run boundaries. */
+function drawLine(ctx: CanvasRenderingContext2D, line: Line, x: number, y: number, defaultColor: string) {
+  let cx = x;
+  for (const span of line) {
+    ctx.fillStyle = span.color ?? defaultColor;
+    for (const ch of span.text) {
+      ctx.fillText(ch, cx, y);
+      cx += CHAR_WIDTH;
+    }
+  }
+}
+
 function drawTerminal(ctx: CanvasRenderingContext2D, w: number, h: number, elapsed: number) {
-  ctx.fillStyle = '#0c1f16';
+  const { lines, input, cwd, themeName, liveMode, liveFrame } = useTerminalStore.getState();
+  const theme = getTheme(themeName);
+  ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#d6f5e0';
   ctx.font = FONT;
   ctx.textBaseline = 'top';
 
   const cursorOn = Math.floor(elapsed * 2) % 2 === 0;
-  const { lines, input } = useTerminalStore.getState();
-  const promptLine = `guest@zhangir-os:~$ ${input}${cursorOn ? '_' : ' '}`;
-  const visible = [...lines, promptLine].slice(-MAX_VISIBLE_LINES);
+  const promptPath = cwd === '/' ? '~' : cwd;
+  const promptLine: Line = [{ text: `guest@zos:${promptPath}$ `, color: theme.accent }, { text: `${input}${cursorOn ? '_' : ' '}` }];
 
-  let y = 56;
+  const visible: Line[] =
+    liveMode !== 'none' ? liveFrame : [...lines, promptLine].slice(-MAX_VISIBLE_LINES);
+
+  let y = 40;
   for (const line of visible) {
-    ctx.fillText(line, 56, y);
+    drawLine(ctx, line, 48, y, theme.text);
     y += LINE_HEIGHT;
   }
 }

@@ -1,0 +1,44 @@
+.menu {
+  position: fixed;
+  left: 2px;
+  bottom: 38px;
+  width: 200px;
+  background: silver;
+  box-shadow:
+    inset -1px -1px #0a0a0a,
+    inset 1px 1px #fff,
+    inset -2px -2px grey,
+    inset 2px 2px #dfdfdf;
+  z-index: 1001;
+  padding: 3px;
+  font-size: 13px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.item:hover {
+  background: #000080;
+  color: #fff;
+}
+
+.separator {
+  height: 2px;
+  margin: 3px 0;
+  border-top: 1px solid #808080;
+  border-bottom: 1px solid #fff;
+}

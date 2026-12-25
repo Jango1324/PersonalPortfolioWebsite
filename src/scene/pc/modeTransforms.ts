@@ -83,7 +83,11 @@ export function useModeTransforms(): ModeTransforms {
   const advanceAfterOpening = useAppStore((s) => s._advanceAfterOpening);
 
   const facingTarget = mode === 'idle' ? 0 : 1;
-  const powerTarget = mode === 'poweringOn' || mode === 'booting' || mode === 'terminal' ? 1 : 0;
+  // 'desktop' (CLAUDE.md §5 Phase 4 — `startx`) is a full DOM overlay on top of the CRT view,
+  // not a new 3D state: keep the PC's facing/power targets exactly as they are in 'terminal' so
+  // nothing reverses (or keeps animating) invisibly behind the overlay while it's open.
+  const powerTarget =
+    mode === 'poweringOn' || mode === 'booting' || mode === 'terminal' || mode === 'desktop' ? 1 : 0;
   const caseOpenTarget = mode === 'opening' || mode === 'open' || mode === 'focus' ? 1 : 0;
   const focusTarget = mode === 'focus' ? 1 : 0;
 

@@ -44,6 +44,41 @@ canonical/`og:url` tags at runtime. `public/robots.txt` and `public/sitemap.xml`
 constant — they're static files Vite serves as-is — so if the domain ever changes, update it in
 all three places.
 
+## Content checklist
+
+Phase 6b built out the shared project panel (`src/panels/ProjectDetail.tsx`, used by both the
+open-case `focus` view and the desktop's My Projects window) and each hardware part's micro-demo
+against real data shapes, but the actual media files don't exist yet — every `media` entry in
+`src/data/projects.ts` points at a path under `public/projects/<slug>/` that 404s today, so the
+panel's `MediaCarousel` falls through to its "media coming soon" placeholder for all of them. The
+list below is every file (and the couple of outstanding links) still needed, grouped by project —
+drop a file in at the path shown and it starts rendering with no further code changes.
+
+- [ ] `public/projects/unitombench/figure-01.png` — a pipeline/results figure for the paper
+- [ ] `public/projects/mentoria-hub/screenshot-01.png` — knowledge-graph UI screenshot
+- [ ] `public/projects/mentoria-hub/demo.mp4` — short muted walkthrough
+- [ ] `public/projects/banking-recommender/dashboard-01.png` — recommender dashboard screenshot
+- [ ] `public/projects/jpod/device-01.jpg` — JPod, front view
+- [ ] `public/projects/jpod/device-02.jpg` — JPod, internals/wiring
+- [ ] `public/projects/jpod/demo.mp4` — UI demo: themes, progress bar, visualizer
+- [ ] `public/projects/pedestrian-detection/demo.mp4` — detection + traffic-signal demo footage
+      (also used directly by the Graphics card micro-demo, `GraphicsDemo.tsx`)
+- [ ] `public/projects/pedestrian-detection/setup-01.jpg` — Pi 4 + camera test rig
+- [ ] `public/projects/bell-407-cad/render-01.png` — engine assembly render, front
+- [ ] `public/projects/bell-407-cad/render-02.png` — engine assembly render, exploded
+- [ ] `public/projects/bell-407-cad/engine.glb` — optional: a real engine model for the CPU
+      cooler micro-demo's wireframe (`CoolerDemo.tsx`/`EngineViewer.tsx`); until this lands it
+      falls back to a procedural placeholder turbine, which is a perfectly fine permanent state
+      if a real model never gets exported
+- [ ] `public/projects/uae-robotics/team-01.jpg` — team at FIRST Global, Singapore (also used
+      directly by the Motherboard micro-demo, `MotherboardDemo.tsx`)
+- [ ] `public/projects/uae-robotics/robot-01.jpg` — team robot chassis and intake
+- [ ] UniToMBench `links.github` — no public repo link recorded yet (paper/demo link already set)
+- [ ] JPod `links.demo`/`links.live` — no recorded demo/deployed link yet (only GitHub is set)
+
+Every image/video needs a credits entry in `src/data/credits.ts` only if it isn't original —
+anything Zhangir shot/recorded himself doesn't need one (CLAUDE.md §3/§8).
+
 ## Credits
 
 Only CC0 and CC-BY 3.0/4.0 assets are allowed anywhere in this project (CLAUDE.md §3/§8) — see

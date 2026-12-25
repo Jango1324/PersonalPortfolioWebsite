@@ -1,0 +1,30 @@
+.icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 76px;
+  padding: 6px 4px;
+  background: none;
+  border: 1px dotted transparent;
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+  text-shadow: 1px 1px 1px #000;
+}
+
+.icon:hover,
+.icon:focus-visible {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.icon:active,
+.iconSelected {
+  background: rgba(0, 0, 128, 0.4);
+}
+
+.light .icon {
+  color: #111;
+  text-shadow: none;
+}

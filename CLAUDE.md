@@ -203,7 +203,7 @@ numbers — the beige plastic must read as `#D9CFB8` cream, not brown.
 ## 4. State machine (zustand, `src/state/store.ts`)
 
 ```
-mode: 'loading' | 'idle' | 'facing' | 'poweringOn' | 'booting' | 'terminal'
+mode: 'loading' | 'idle' | 'facing' | 'poweringOn' | 'booting' | 'terminal' | 'desktop'
     | 'opening' | 'open' | 'focus'
 focusedPart: PartId | null
 soundOn: boolean   // default false
@@ -212,49 +212,118 @@ soundOn: boolean   // default false
 Flow (both paths share the same first step out of `idle`):
 
 ```
-idle ──(powerOn() or openUp())──> facing ──┬─(was powerOn)─> poweringOn ─> booting ─> terminal
+idle ──(powerOn() or openUp())──> facing ──┬─(was powerOn)─> poweringOn ─> booting ─> terminal ──(startx)──> desktop
                                             └─(was openUp)──> opening ──────────────> open ──> focus
 ```
 
-Every arrow reverses: `exit()`/`shutdown` from `terminal` plays the power-on chain backward
-(dolly out, CRT cools, un-face) straight to `idle`; `back()` from `focus` returns to `open`;
-"Close it up" (or `back()`/Esc from `open`) plays the case-opening chain backward (door swings
-shut, thumbscrews spin back in, CRT/keyboard/mouse slide back, un-face) straight to `idle`.
+Every arrow reverses: `exit()`/`shutdown` from `terminal` **or `desktop`** plays the power-on
+chain backward (dolly out, CRT cools, un-face) straight to `idle`; `back()` from `focus` returns
+to `open`; "Close it up" (or `back()`/Esc from `open`) plays the case-opening chain backward (door
+swings shut, thumbscrews spin back in, CRT/keyboard/mouse slide back, un-face) straight to `idle`.
 `facing` remembers which path it was entered for (set alongside the mode, not inferred) so it
 knows which chain to continue into once the rotation finishes.
 
 `facing`, `poweringOn`, `booting`, and `opening` are **transient**: input is ignored and the
 idle bob/sway/cursor-tilt stay paused for their entire duration, including during a reverse play.
-`terminal`, `open`, and `focus` are **settled** interactive states. Transitions are only
-triggered through store actions (`powerOn()`, `openUp()`, `focusPart(id)`, `back()`, `reset()`),
-and each action plays/reverses its GSAP timeline. Never drive mode from inside components ad hoc.
+`terminal`, `desktop`, `open`, and `focus` are **settled** interactive states. Transitions are
+only triggered through store actions (`powerOn()`, `openUp()`, `focusPart(id)`, `openDesktop()`,
+`back()`, `reset()`), and each action plays/reverses its GSAP timeline. Never drive mode from
+inside components ad hoc.
 
-## 5. Developer mode — the terminal
+**`desktop` (Phase 4, `startx`) is a deliberate exception to "every mode drives a 3D state":** it
+renders as a full DOM overlay (`src/desktop/Desktop.tsx`) on top of the CRT view rather than a new
+3D timeline. `useModeTransforms` (`modeTransforms.ts`) treats `desktop` exactly like `terminal` for
+the `facing`/`power` targets — nothing reverses or keeps animating invisibly behind the overlay
+while it's open; the PC is simply "still powered on and facing camera" underneath. A
+draggable-window desktop with a chess board, minesweeper, and a shooter can't reasonably be drawn
+into the canvas-texture terminal and UV-raycast for hit-testing the way the rest of the terminal
+is (§5) — this is the same kind of escape hatch "plain text mode" already is, just permanent for
+this mode rather than user-toggled. There is no dedicated "back to terminal" action: `exitTerminal`
+(`exit`/`shutdown`, or the desktop's own Shut Down) is the only way out of `desktop`, same as a
+real OS — reopening the Terminal app from the desktop continues the same ongoing `terminalStore`
+session instead of leaving the mode.
 
-- **The terminal lives on the 3D CRT screen itself** (§3 "Power on path"), not a DOM overlay: a canvas texture is composited through the CRT shader and mapped onto the curved screen mesh, with a continuous camera move carrying the view in rather than a cut/cross-fade. Respect `prefers-reduced-motion` (no flicker) and offer the "plain text mode" toggle as a full DOM terminal fallback for anyone who needs it (same command set, same data source).
-- Boot sequence (rendered into the same canvas texture, ~3s, skippable with any key): fake BIOS POST → "ZHANGIR-OS v1.0" → memory check counting up → `login: guest`.
-- Custom terminal component (not xterm.js) in `src/terminal/`, shared between the in-CRT canvas renderer and the plain-text DOM fallback so command logic lives once. Features: command history (↑/↓), Tab autocomplete, `Ctrl+L` clear, clickable command suggestions (hit-tested via UV raycast on the CRT mesh, or real DOM links in plain-text mode), typed-out output for first message only. Input capture: a visually hidden, auto-focused `<textarea>` behind the CRT view; a visually-hidden `aria-live="polite"` DOM mirror of the output for screen readers.
+## 5. Developer mode — the terminal (Phase 4: full command engine + ZhangirOS 98 desktop)
+
+- **The terminal lives on the 3D CRT screen itself** (§3 "Power on path"), not a DOM overlay: a canvas texture (`useCrtTerminalTexture.ts`) is composited through the CRT shader and mapped onto the curved screen mesh, with a continuous camera move carrying the view in rather than a cut/cross-fade. Respect `prefers-reduced-motion` (no flicker) and offer the "plain text mode" toggle (`PlainTextTerminal.tsx`) as a full DOM terminal fallback for anyone who needs it (same command set, same data source). `startx` opens the desktop as a documented exception to this — see §4's `desktop` mode callout.
+- **Rich-text line model** (`src/terminal/line.ts`): every line of output is a `Span[]` (`{ text, color? }`), not a plain string, so colour (themes, the neofetch logo, `ls` highlighting, the matrix/snake easter eggs) renders identically in the canvas CRT texture and the DOM renderers instead of each inventing its own markup. `TerminalView.tsx` is the shared DOM renderer (plain-text fallback **and** the desktop's Terminal app — reopening it from the desktop continues the same ongoing session rather than rebooting).
+- **Command engine** (`src/terminal/terminalStore.ts` + `src/terminal/commands/*.ts`): a `Record<string, CommandHandler>` registry (`system.ts`, `fs.ts`, `easterEggs.ts`, content wrappers over `src/data/*` in `content.ts`), single source of truth for `help`/`man`/Tab-autocomplete in `commands/meta.ts` so a command can't be added without `help` listing it. A small fake filesystem (`fakeFs.ts`) backs `ls`/`cd`/`cat`/`pwd` over the same `src/data/*` content `open <project>` etc. already read — not a general VFS, just enough path/tree illusion for those four commands. Terminal colour themes (`themes.ts`, 6 options, persisted to `localStorage`) and the CRT on/off toggle are tracked alongside command/cwd state.
+- Boot sequence (rendered into the same canvas texture and the DOM renderers, skippable by typing once booted): fake BIOS POST → `ZhangirOS 1.0 tty1` → auto-typed `login: guest` → MOTD → `neofetch` (the default first screen after login, per the `neofetch` entry below).
+- Custom terminal component (not xterm.js) in `src/terminal/`, shared between the in-CRT canvas renderer and the plain-text DOM fallback so command logic lives once. Features: command history (↑/↓, also the `history` command), Tab autocomplete (command names, and path completion for `cd`/`cat`/`ls`/`open`), `Ctrl+L` clear, typed-out boot output. Input capture: a visually hidden, auto-focused `<textarea>` behind the CRT view (`TerminalInputCapture.tsx`); a visually-hidden `aria-live="polite"` DOM mirror of the output for screen readers.
 - Commands (all content comes from `src/data/`):
-  - `help` — list commands
+  - `help` — list every command (plus a pointer to the easter eggs)
   - `whoami` — one-paragraph bio
-  - `neofetch` — **8-bit portrait** on the left, system-info-style facts on the right (OS: ZhangirOS, Uptime: since 2006…, Location: Kelowna BC, Degree: BASc EE @ UBC '29, Languages, Shell: zsh…). Make this the default first screen after login.
-  - `ls` / `ls projects` — list software projects
-  - `open <project>` or `cat <project>` — detailed view (role, dates, stack, bullets, links)
+  - `neofetch` — system-info facts (OS: ZhangirOS 1.0, Host: UBC Okanagan, Kernel: EE-2029, Uptime: since 2006, Shell: zsh, Languages, Location: Kelowna BC, Projects) on the **left**, the **ASCII logo** (see §6) in the **top-right** like a distro logo, a colour-block row at the end. Default first screen after login.
+  - `ls [-a] [path]` / `ls projects [software|hardware]` — list files/projects (`-a` reveals the hidden `.secrets` file); `cd <path>`, `pwd`, `cat <file|project>` — the fake filesystem (`fakeFs.ts`)
+  - `open <project>` or `cat <project>` — detailed view (role, dates, stack, bullets, links), reachable from any cwd
+  - `clear` (also `Ctrl+L`), `history`, `man <command>`
   - `experience`, `research`, `skills`, `education`
   - `resume` — download PDF (`/public/Zhangir_Meirbek_Resume.pdf`)
   - `contact`, `github`, `linkedin` — print + open links
+  - `credits` — third-party asset credits (§3/§8)
   - `theme <name>` — switch among 6 terminal colour themes (nod to JPod's 6 themes): green, amber, ice, synthwave, matrix, paper
+  - `crt on|off` — toggle the CRT shader effect
+  - `startx` (aliases `desktop`, `win`) — launch **ZhangirOS 98**, see below
   - `hardware` — exit to engineering mode (CRT powers off, the PC un-faces and the case opens into the interior view)
   - `exit` / `shutdown` — power off, back to the idle PC
-  - Easter eggs: see §3.5 (full-fun list), plus `crt on|off`
+  - Easter eggs (§3.5's full-fun list): `sudo hire-me`, `rm -rf /`, `coffee`/`make coffee`, `cowsay <msg>`, `fortune`, `ping recruiter`, `uptime`, `whois zhangir`, `git blame`, `konami` (prints the code; does not yet drive a real fan-speed effect on the 3D model — a future phase's hook), plus two **live** easter eggs with their own tick loop instead of a one-shot response (`liveMode` in `terminalStore.ts`, still rendered as the same `Line[]` model): `matrix` (a rain effect; any key exits) and `snake` (a real playable grid snake; arrow keys steer, `q`/Esc quits)
   - Unknown command → `command not found: x. Type 'help'.`
 
-## 6. 8-bit portrait
+### ZhangirOS 98 — the desktop (`startx`)
 
-- Source photo: `assets-src/me.png` (or `.jpg` — the script accepts either, preferring `.png` if both exist; user provides; front-facing, plain background).
-- `scripts/pixelate.mjs` (Node + sharp): crop to face square → resize to 48×48 (configurable) with nearest neighbour → quantize to a 16-colour palette → write `public/avatar/me-48.png` plus a 2×/8× upscaled version. Also export a JSON of pixel colours so the terminal can render it as CSS grid / canvas with a "drawing in" scanline animation.
-- Until the photo exists, use a generated placeholder pixel avatar so nothing breaks.
-- Render with `image-rendering: pixelated`.
+An original, Win98-inspired desktop (98.css for window chrome — MIT, no Microsoft logos/names
+anywhere; wallpaper, icons, and the "ZhangirOS 98" name are all original) opened by `startx` — see
+§4's `desktop` mode callout for why it's a full DOM overlay rather than another 3D/canvas state.
+Lives under `src/desktop/`:
+
+- **Window manager** (`desktopStore.ts`): open windows keyed by id, each positioned absolutely and
+  dragged by its own title bar (plain pointerdown/pointermove/pointerup — no DnD dependency needed
+  for single-window dragging), with focus/z-order, minimize, and close.
+- **Apps** (`src/desktop/appRegistry.tsx` is the single list the desktop icons, Start menu, and
+  taskbar all read from):
+  - **My Projects** — reads `src/data/projects.ts` directly (no new data).
+  - **GitHub** — live `api.github.com/users/Jango1324/repos` fetch, cached in `localStorage` for
+    an hour, falling back to a small static list (`src/data/githubFallback.ts`) on any failure.
+  - **Résumé** — embeds the existing `/resume` route in an iframe rather than re-implementing it.
+  - **Terminal** — the *same* ongoing `terminalStore` session as the CRT/plain-text terminal,
+    rendered via the shared `TerminalView.tsx`.
+  - **Recycle Bin** — static joke content, no real delete semantics (§3.5 "tone: full fun").
+  - **Games folder** → 4 original mini-games, each its own window, each `<canvas>`-drawn or a plain
+    DOM grid with original art (no borrowed sprites):
+    - **Chess** (`games/chess/`) — `chess.js` for legal-move rules only; the evaluation and
+      alpha-beta minimax search (`engine.ts`, 2-ply, material + a small centre-control bonus) are
+      hand-written. Explicitly not Stockfish or any WASM engine — a fun, beatable opponent.
+    - **Mines** (`games/mines/`) — an original Minesweeper clone (flood-fill reveal, flags, mine
+      counter).
+    - **Chomp** (`games/chomp/`) — an original maze game, not a Pac-Man reskin: a freshly
+      randomized-DFS-generated maze every game, pellets, 1–2 greedy-chase "hunters".
+    - **Space Raiders** (`games/spaceRaiders/`) — an original fixed-shooter: player ship, descending
+      enemy rows, shoot to clear, waves.
+- **Shut Down** is the desktop's only way out (no separate "back to terminal" button — reopening
+  the Terminal app continues the same shell instead): a brief CRT-off fade, then the same
+  `exit()`/`terminalStore.reset()` path as `exit`/`shutdown` from the terminal itself, landing back
+  on the idle PC.
+
+## 6. ASCII logo + 8-bit portrait
+
+- **ASCII logo (Phase 4, `neofetch`)**: `scripts/ascii-logo.mjs` (Node + `sharp`, devDependency
+  only — never shipped to the client) reads `assets-src/me.png` (or `.jpg`/`.jpeg`), finds the
+  bounding box of its actual mark (not a literal face in this asset — see the script's own
+  comment — but the same "crop to the subject, not the margin" intent), resizes to 36×18
+  characters, maps per-cell brightness to the ramp `" .:-=+*#%@"` (inverted, since the source is
+  dark-ink-on-light: ink becomes the densest characters, background collapses to blank space so it
+  blends with the terminal's own black background), and colours the brightest ~15% of cells cyan
+  against phosphor green for the rest. Writes `src/data/asciiLogo.ts` (committed, generated —
+  re-run `npm run logo` after replacing the source image). Composed into the `neofetch` output
+  top-right of the system-info block — see §5.
+- **8-bit portrait (separate, still a future pass)**: source photo `assets-src/me.png` (or `.jpg`
+  — the script accepts either, preferring `.png` if both exist; front-facing, plain background).
+  `scripts/pixelate.mjs` (Node + sharp, not yet built): crop to face square → resize to 48×48
+  (configurable) with nearest neighbour → quantize to a 16-colour palette → write
+  `public/avatar/me-48.png` plus a 2×/8× upscaled version, plus a JSON of pixel colours so the
+  terminal can render it as a CSS grid/canvas with a "drawing in" scanline animation. Until built,
+  no command references it — `neofetch` uses the ASCII logo above instead. Render with
+  `image-rendering: pixelated` once it exists.
 
 ## 7. Content (single source: `src/data/*.ts`)
 
@@ -307,12 +376,19 @@ src/
     parts/        SoundCard.tsx, HeatsinkFan.tsx, Motherboard.tsx, Psu.tsx, Ram.tsx, Hdd.tsx,
                   CdromDrive.tsx, FloppyDrive.tsx, Gpu.tsx, RibbonCables.tsx, Hotspot.tsx
     timelines/    powerOn.ts, openUp.ts, focus.ts
-  terminal/       Terminal.tsx, CrtTerminalTexture.tsx, commands/*.ts, themes.ts, Avatar.tsx,
-                  BootScreen.tsx, PlainTextTerminal.tsx
+  terminal/       terminalStore.ts, line.ts, themes.ts, fakeFs.ts, liveModes.ts, TerminalView.tsx,
+                  useCrtTerminalTexture.ts, PlainTextTerminal.tsx, TerminalInputCapture.tsx,
+                  commands/ (types.ts, meta.ts, system.ts, fs.ts, easterEggs.ts, content.ts, index.ts)
+  desktop/        ZhangirOS 98 (Phase 4, `startx` — §4/§5) — desktopStore.ts, Desktop.tsx,
+                  Window.tsx, Taskbar.tsx, StartMenu.tsx, DesktopIcon.tsx, appRegistry.tsx,
+                  icons/Icons.tsx, apps/ (MyProjects, GithubApp, ResumeApp, TerminalApp,
+                  RecycleBin, GamesFolder), games/ (chess/{engine.ts,ChessGame.tsx},
+                  mines/MinesGame.tsx, chomp/{maze.ts,ChompGame.tsx},
+                  spaceRaiders/SpaceRaidersGame.tsx)
   panels/         ProjectPanel.tsx
   pages/          ResumePage.tsx
   fallback/       Lite.tsx
-scripts/pixelate.mjs
+scripts/          ascii-logo.mjs (Phase 4, `npm run logo` — §6), pixelate.mjs (not yet built — §6)
 assets-src/       (raw inputs, not shipped)
 public/           avatar/, projects/, resume pdf, og.png, favicon
 docs/             model-shortlist.md (CC0/CC-BY scouting notes, not yet integrated — CLAUDE.md §3)

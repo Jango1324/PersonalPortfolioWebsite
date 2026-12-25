@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Landing from './Landing';
 import ResumePage from '../pages/ResumePage';
+import NotFoundPage from '../pages/NotFoundPage';
 import LoadingScreen from './LoadingScreen';
 import { shouldUseLite } from '../fallback/detectLite';
 
@@ -43,6 +44,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/resume" element={<ResumePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

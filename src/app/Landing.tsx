@@ -4,15 +4,18 @@ import { useAppStore } from '../state/store';
 import { useDocumentMeta } from './useDocumentMeta';
 import { isDebugMode } from '../scene/debugFlag';
 import LoadingScreen from './LoadingScreen';
-import ProjectPanel from '../panels/ProjectPanel';
-import TerminalInputCapture from '../terminal/TerminalInputCapture';
-import PlainTextTerminal from '../terminal/PlainTextTerminal';
 import DotMatrixWordmark from './DotMatrixWordmark';
 import ChoicePanels from './ChoicePanels';
 import styles from './Landing.module.css';
 
 const Scene = lazy(() => import('../scene/Scene'));
 const Desktop = lazy(() => import('../desktop/Desktop'));
+// The terminal engine and project panel are dead weight until the PC is actually powered on or
+// opened up — code-split out of the initial bundle (Phase 7 perf budget) rather than eagerly
+// shipped to every landing-page visit.
+const ProjectPanel = lazy(() => import('../panels/ProjectPanel'));
+const TerminalInputCapture = lazy(() => import('../terminal/TerminalInputCapture'));
+const PlainTextTerminal = lazy(() => import('../terminal/PlainTextTerminal'));
 
 const NAME_WORDS = ['MEIRBEK', 'ZHANGIR'];
 const TAGLINE_WORDS = ['PERSONAL', 'WEBSITE'];
@@ -142,9 +145,11 @@ export default function Landing() {
         </button>
       )}
 
-      <ProjectPanel />
-      <TerminalInputCapture />
-      <PlainTextTerminal />
+      <Suspense fallback={null}>
+        <ProjectPanel />
+        <TerminalInputCapture />
+        <PlainTextTerminal />
+      </Suspense>
       {mode === 'desktop' && (
         <Suspense fallback={null}>
           <Desktop />

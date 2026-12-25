@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useAppStore } from '../state/store';
 import { useTerminalStore } from './terminalStore';
 import { lineToString } from './line';
+import { playKeyClick } from '../audio/sfx';
 import styles from './TerminalInputCapture.module.css';
 
 /**
@@ -71,7 +72,10 @@ export default function TerminalInputCapture() {
           id="terminal-hidden-input"
           className={styles.hiddenInput}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            playKeyClick();
+            setInput(e.target.value);
+          }}
           onKeyDown={handleKeyDown}
           aria-label="Terminal command input"
           spellCheck={false}

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { PartId } from '../data/types';
+import { playDesktopChime } from '../audio/sfx';
 
 export type Mode =
   | 'loading'
@@ -130,6 +131,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openDesktop: () => {
     if (get().mode !== 'terminal') return;
+    playDesktopChime();
     set({ mode: 'desktop' });
   },
 

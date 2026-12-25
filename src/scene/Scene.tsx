@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Environment } from '@react-three/drei';
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
@@ -15,6 +15,14 @@ import { useModeTransforms } from './pc/modeTransforms';
 import { useInteriorKeyboardNav } from './pc/useInteriorKeyboardNav';
 import BiosOverlay from './BiosOverlay';
 import { isDebugMode } from './debugFlag';
+import {
+  playCrtThunk,
+  playCrtWhine,
+  playScrewPing,
+  playPanelCreak,
+  startFanWhirr,
+  stopFanWhirr,
+} from '../audio/sfx';
 
 // Debug-only perf HUD (draw calls / triangles) — never touches the main bundle.
 const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
@@ -45,6 +53,21 @@ function DemandTicker({ fps }: { fps: number }) {
   return null;
 }
 
+/** Fires `onCross` once each time `value` crosses `threshold`, in either direction — lets a
+ * sound be tied to roughly where an animation phase starts/ends without the tween architecture
+ * (a single continuous 0..1 value per `modeTransforms.ts`) needing named keyframe callbacks. */
+function useThresholdSfx(value: number, threshold: number, onCross: () => void) {
+  const aboveRef = useRef(value >= threshold);
+  useEffect(() => {
+    const above = value >= threshold;
+    if (above !== aboveRef.current) {
+      aboveRef.current = above;
+      onCross();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onCross is a fresh closure per render by design; only `value` should retrigger this
+  }, [value, threshold]);
+}
+
 /**
  * Orchestrates the floating-PC composition: the entrance/idle motion hook
  * (usePcEntrance/usePcIdle, IntroCamera.ts) owns the PC group's transform
@@ -61,6 +84,23 @@ function VoidStage() {
 
   const interactive = mode === 'open';
   useInteriorKeyboardNav(interactive);
+
+  // Sound — CLAUDE.md §3.5/Phase 7: CRT degauss thunk + whine as `power` first ticks up, screw
+  // pings and the panel creak as `caseOpen` crosses roughly where the screws finish and the door
+  // starts swinging (both directions — see `useThresholdSfx`'s own comment).
+  useThresholdSfx(power, 0.06, () => {
+    playCrtThunk();
+    setTimeout(playCrtWhine, 80);
+  });
+  useThresholdSfx(caseOpen, 0.08, playScrewPing);
+  useThresholdSfx(caseOpen, 0.15, playPanelCreak);
+
+  const caseOpenActive = mode === 'open' || mode === 'focus';
+  useEffect(() => {
+    if (!caseOpenActive) return undefined;
+    startFanWhirr();
+    return () => stopFanWhirr();
+  }, [caseOpenActive]);
 
   return (
     <>

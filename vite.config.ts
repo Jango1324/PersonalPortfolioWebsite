@@ -13,5 +13,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // `e2e/` holds @playwright/test specs, a different runner/API — vitest's default glob would
+    // otherwise pick them up too and fail on `test.describe`'s async-callback form.
+    exclude: ['**/node_modules/**', 'e2e/**'],
   },
 });

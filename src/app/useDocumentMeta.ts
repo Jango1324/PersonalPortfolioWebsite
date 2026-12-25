@@ -32,15 +32,18 @@ function upsertLink(rel: string, href: string): void {
 export function useDocumentMeta({ title, description, path }: DocumentMeta): void {
   useEffect(() => {
     const url = `${SITE_URL}${path}`;
+    const image = `${SITE_URL}/og.png`;
     document.title = title;
     upsertMeta('name', 'description', description);
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:type', 'website');
     upsertMeta('property', 'og:url', url);
-    upsertMeta('name', 'twitter:card', 'summary');
+    upsertMeta('property', 'og:image', image);
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
+    upsertMeta('name', 'twitter:image', image);
     upsertLink('canonical', url);
   }, [title, description, path]);
 }

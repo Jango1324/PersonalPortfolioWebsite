@@ -1,12 +1,17 @@
 import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Landing from './Landing';
 import ResumePage from '../pages/ResumePage';
 import LoadingScreen from './LoadingScreen';
 import { shouldUseLite } from '../fallback/detectLite';
 
-// Lazy so neither Landing nor Lite (sizeable either way — Lite ships its own hero/part images)
-// is bundled into the shared entry chunk /resume also loads but never renders either of.
-const Landing = lazy(() => import('./Landing'));
+// Lazy so Lite (its own hero/part images, not needed by /resume or anyone staying in 3D) isn't
+// bundled into the shared entry chunk. Landing stays a normal import: lazy-loading it too (on
+// top of Lite) left WebKit stuck forever on this Suspense's own fallback — Landing's nested lazy
+// chunks (Scene, the terminal, the project panel, each already independently lazy) all fetched
+// successfully (verified via a direct network trace) but the outer lazy(Landing) promise itself
+// never settled in WebKit specifically. Landing's own shell is cheap regardless (the actual
+// weight — Scene/Terminal/ProjectPanel — was already split out within Landing.tsx beforehand).
 const Lite = lazy(() => import('../fallback/Lite'));
 
 function Home() {

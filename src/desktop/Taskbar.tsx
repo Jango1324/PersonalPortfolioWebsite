@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { useDesktopStore } from './desktopStore';
 import { APPS } from './appRegistry';
 import styles from './Taskbar.module.css';
 
 /** The ZhangirOS 98 taskbar — Start button (phosphor green badge, tying the desktop back to the
  * site's terminal brand instead of a copied Windows blue), open-window buttons, and a clock.
- * CLAUDE.md §5 Phase 4. */
-export default function Taskbar() {
+ * CLAUDE.md §5 Phase 4. `startButtonRef` lets `Desktop.tsx`'s outside-click handler exclude this
+ * button, so toggling the Start menu open doesn't immediately re-close it. */
+export default function Taskbar({ startButtonRef }: { startButtonRef: RefObject<HTMLButtonElement | null> }) {
   const windows = useDesktopStore((s) => s.windows);
   const toggleStartMenu = useDesktopStore((s) => s.toggleStartMenu);
   const startMenuOpen = useDesktopStore((s) => s.startMenuOpen);
@@ -24,7 +25,13 @@ export default function Taskbar() {
 
   return (
     <div className={styles.taskbar}>
-      <button type="button" className={styles.startButton} onClick={toggleStartMenu} aria-pressed={startMenuOpen}>
+      <button
+        ref={startButtonRef}
+        type="button"
+        className={styles.startButton}
+        onClick={toggleStartMenu}
+        aria-pressed={startMenuOpen}
+      >
         <span className={styles.startBadge}>⟡</span> Start
       </button>
       <div className={styles.divider} />

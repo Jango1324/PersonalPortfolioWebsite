@@ -49,6 +49,7 @@ export default function Hotspot({ id, position, devicePath, projectTitle, device
   const setHoveredPart = useAppStore((s) => s.setHoveredPart);
   const focusPart = useAppStore((s) => s.focusPart);
   const liftRef = useRef<Group>(null);
+  const calloutRef = useRef<HTMLDivElement>(null);
   const touchArmedRef = useRef(false);
   const suppressClickRef = useRef(false);
 
@@ -66,6 +67,59 @@ export default function Hotspot({ id, position, devicePath, projectTitle, device
     const current = group.scale.x;
     const next = current + (targetScale - current) * LIFT_EASE;
     group.scale.setScalar(next);
+
+    // Keep the callout fully on-screen (CLAUDE.md §3: "clamped inside the viewport and never
+    // overlapping the hovered part"). drei's Html anchors its wrapper div's top-left at the exact
+    // projected 3D point (no `center` prop, see below); `calloutRef`'s parent IS that wrapper, so
+    // its rect is always the true anchor regardless of any transform we apply to our own node.
+    const callout = calloutRef.current;
+    const anchorEl = callout?.parentElement;
+    if (!callout || !anchorEl) return;
+    const anchor = anchorEl.getBoundingClientRect();
+
+    const logicalW = callout.offsetWidth;
+    const logicalH = callout.offsetHeight;
+    if (logicalW === 0 || logicalH === 0) return; // not laid out yet (first hover frame)
+
+    // `distanceFactor` on the <Html> below applies a CSS `scale()` to an ANCESTOR of `callout`
+    // (bigger the closer the camera is), so the box's rendered/visual size — what has to fit
+    // inside the viewport — isn't its logical `offsetWidth`/`offsetHeight`. Reset our own
+    // transform before measuring so a shrink/translate we applied last frame (both below) can't
+    // contaminate this read, then derive the ancestor's scale from the now-clean visual size.
+    callout.style.transform = 'none';
+    const visual = callout.getBoundingClientRect();
+    const ancestorScale = visual.width / logicalW;
+
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const maxW = Math.max(1, vw - margin * 2);
+    const maxH = Math.max(1, vh - margin * 2);
+
+    // Shrink: on a narrow viewport the box can be wider than the screen regardless of position
+    // (the distanceFactor scale above is screen-size-agnostic) — shrink it to fit before placing
+    // it, rather than leaving it clipped no matter where it sits.
+    const shrink = Math.min(1, maxW / visual.width, maxH / visual.height);
+    const w = visual.width * shrink;
+    const h = visual.height * shrink;
+
+    // Flip: grow toward whichever side of the anchor has more room, so the box reads away from
+    // the part instead of clamping straight over it near an edge.
+    const offsetX = anchor.left > vw / 2 ? -w : 0;
+    const offsetY = anchor.top > vh / 2 ? -h : 0;
+
+    // Clamp: safety net for the box still not fitting after the flip (e.g. anchor near a corner).
+    const left = Math.min(Math.max(anchor.left + offsetX, margin), Math.max(margin, vw - margin - w));
+    const top = Math.min(Math.max(anchor.top + offsetY, margin), Math.max(margin, vh - margin - h));
+
+    // `transformOrigin` pins the shrink to the same top-left corner the translate targets, so
+    // scaling down doesn't itself move that corner; both the translate and the shrink are in
+    // `callout`'s own (pre-ancestor-scale) coordinate space, so the intended visual shift needs
+    // dividing back down by `ancestorScale` (the shrink factor itself is already scale-agnostic).
+    callout.style.transformOrigin = 'top left';
+    callout.style.transform =
+      `translate(${(left - anchor.left) / ancestorScale}px, ${(top - anchor.top) / ancestorScale}px) ` +
+      `scale(${shrink})`;
   });
 
   const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
@@ -116,8 +170,8 @@ export default function Hotspot({ id, position, devicePath, projectTitle, device
       {isHovered && enabled && (
         <group>
           <Line points={[[0, 0, 0], CALLOUT_OFFSET]} color={leaderColor} dashed dashSize={0.006} gapSize={0.005} lineWidth={1} />
-          <Html position={CALLOUT_OFFSET} center distanceFactor={2.4} style={{ pointerEvents: 'none' }}>
-            <div className={styles.callout}>
+          <Html position={CALLOUT_OFFSET} distanceFactor={2.4} style={{ pointerEvents: 'none' }}>
+            <div ref={calloutRef} className={styles.callout}>
               {projectTitle !== undefined ? (
                 <>
                   <div className={styles.path}>&gt; {devicePath}</div>

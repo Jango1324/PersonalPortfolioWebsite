@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -9,5 +10,8 @@ export default defineConfig({
   // 98 desktop, `src/desktop/`) — a small CSS size trade-off for a build that actually succeeds.
   build: {
     cssMinify: false,
+  },
+  test: {
+    environment: 'jsdom',
   },
 });

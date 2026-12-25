@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAppStore } from '../state/store';
+import { playBootChime, playHddClick } from '../audio/sfx';
 import { plain, type Line } from './line';
 import { DEFAULT_THEME, THEMES } from './themes';
 import { listDir } from './fakeFs';
@@ -119,8 +120,20 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
     const steps: { delay: number; run: () => void }[] = [
       { delay: 100, run: () => append(plain('ZH-486 BIOS v2.3 — (C) 1998 Zhangir Systems')) },
       { delay: 220, run: () => append(plain('CPU: EE-2029 @ 100% effort')) },
-      { delay: 180, run: () => append(plain('Memory Test: 65536K OK')) },
-      { delay: 220, run: () => append(plain('Detecting IDE drives... OK')) },
+      {
+        delay: 180,
+        run: () => {
+          playHddClick();
+          append(plain('Memory Test: 65536K OK'));
+        },
+      },
+      {
+        delay: 220,
+        run: () => {
+          playHddClick();
+          append(plain('Detecting IDE drives... OK'));
+        },
+      },
       { delay: 260, run: () => append(plain('')) },
       { delay: 180, run: () => append(plain('ZhangirOS 1.0 tty1', '#39ff88')) },
       { delay: 220, run: () => append(plain('')) },
@@ -159,6 +172,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
     t += 250;
     bootTimeouts.push(
       setTimeout(() => {
+        playBootChime();
         append(...composeNeofetch(), plain(''));
         set({ bootDone: true });
       }, t),

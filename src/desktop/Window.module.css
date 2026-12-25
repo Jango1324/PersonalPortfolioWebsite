@@ -5,6 +5,14 @@
   box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.5);
 }
 
+/* 98.css removes focus outlines from the minimize/maximize/close buttons entirely
+   (`.title-bar-controls button:focus{outline:none}`) — Phase 7 polish: restore one so keyboard
+   users tabbing through a window get visible feedback on these three controls too. */
+.window :global(.title-bar-controls button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .titleIcon {
   margin-right: 4px;
   display: inline-flex;

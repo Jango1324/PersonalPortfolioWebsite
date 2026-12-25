@@ -1,5 +1,5 @@
-import { Suspense, lazy } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Environment } from '@react-three/drei';
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
 import { AgXToneMapping } from 'three';
@@ -15,9 +15,58 @@ import { useModeTransforms } from './pc/modeTransforms';
 import { useInteriorKeyboardNav } from './pc/useInteriorKeyboardNav';
 import BiosOverlay from './BiosOverlay';
 import { isDebugMode } from './debugFlag';
+import {
+  playCrtThunk,
+  playCrtWhine,
+  playScrewPing,
+  playPanelCreak,
+  startFanWhirr,
+  stopFanWhirr,
+} from '../audio/sfx';
 
 // Debug-only perf HUD (draw calls / triangles) — never touches the main bundle.
 const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })));
+
+/** True once the tab is backgrounded — Phase 7 perf: stop rendering entirely while hidden. */
+function useTabHidden() {
+  const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.hidden);
+  useEffect(() => {
+    const onChange = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+  return hidden;
+}
+
+/**
+ * Keeps `frameloop="demand"` frames coming at a modest rate while the PC sits quietly behind the
+ * terminal/desktop DOM overlay — the blinking cursor, CRT roll/flicker, and idle LED pulse all
+ * still animate via existing `useFrame` hooks, which only fire on frames demand mode actually
+ * renders. Matches the terminal canvas texture's own redraw rate (`useCrtTerminalTexture.ts`).
+ */
+function DemandTicker({ fps }: { fps: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const id = setInterval(invalidate, 1000 / fps);
+    return () => clearInterval(id);
+  }, [invalidate, fps]);
+  return null;
+}
+
+/** Fires `onCross` once each time `value` crosses `threshold`, in either direction — lets a
+ * sound be tied to roughly where an animation phase starts/ends without the tween architecture
+ * (a single continuous 0..1 value per `modeTransforms.ts`) needing named keyframe callbacks. */
+function useThresholdSfx(value: number, threshold: number, onCross: () => void) {
+  const aboveRef = useRef(value >= threshold);
+  useEffect(() => {
+    const above = value >= threshold;
+    if (above !== aboveRef.current) {
+      aboveRef.current = above;
+      onCross();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onCross is a fresh closure per render by design; only `value` should retrigger this
+  }, [value, threshold]);
+}
 
 /**
  * Orchestrates the floating-PC composition: the entrance/idle motion hook
@@ -35,6 +84,23 @@ function VoidStage() {
 
   const interactive = mode === 'open';
   useInteriorKeyboardNav(interactive);
+
+  // Sound — CLAUDE.md §3.5/Phase 7: CRT degauss thunk + whine as `power` first ticks up, screw
+  // pings and the panel creak as `caseOpen` crosses roughly where the screws finish and the door
+  // starts swinging (both directions — see `useThresholdSfx`'s own comment).
+  useThresholdSfx(power, 0.06, () => {
+    playCrtThunk();
+    setTimeout(playCrtWhine, 80);
+  });
+  useThresholdSfx(caseOpen, 0.08, playScrewPing);
+  useThresholdSfx(caseOpen, 0.15, playPanelCreak);
+
+  const caseOpenActive = mode === 'open' || mode === 'focus';
+  useEffect(() => {
+    if (!caseOpenActive) return undefined;
+    startFanWhirr();
+    return () => stopFanWhirr();
+  }, [caseOpenActive]);
 
   return (
     <>
@@ -61,12 +127,25 @@ function VoidStage() {
  * the full void itself has no scale beyond that — nothing but the PC and
  * the light that hits it (CLAUDE.md §3 "The full void").
  */
+/** Matches `useCrtTerminalTexture.ts`'s own canvas redraw rate — no point ticking faster than the
+ * content it's redrawing for. */
+const DEMAND_TICK_FPS = 12;
+
 export default function Scene() {
   const debug = isDebugMode();
+  const mode = useAppStore((s) => s.mode);
+  const hidden = useTabHidden();
+  // Phase 7 perf: once settled behind the terminal/desktop DOM overlay, nothing on the PC itself
+  // needs a full 60fps loop — `demand` plus a throttled ticker (below) keeps the blinking cursor
+  // and CRT shader animating at their own pace instead of every browser frame. Every other mode
+  // (idle bob/sway, the facing/power/open-case tweens, the interior hover/orbit) keeps `always`.
+  const quiet = mode === 'terminal' || mode === 'desktop';
+  const frameloop = hidden ? 'never' : quiet ? 'demand' : 'always';
 
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <Canvas
+        frameloop={frameloop}
         shadows="variance"
         dpr={[1, 1.75]}
         camera={{ position: CAMERA_BASE_POSITION, fov: CAMERA_FOV_DEG, near: 0.02, far: 10 }}
@@ -80,6 +159,7 @@ export default function Scene() {
             preset — see src/data/credits.ts */}
         <Environment preset="night" environmentIntensity={0.04} />
         <VoidStage />
+        {quiet && !hidden && <DemandTicker fps={DEMAND_TICK_FPS} />}
         {debug && (
           <Suspense fallback={null}>
             <Perf position="top-left" />

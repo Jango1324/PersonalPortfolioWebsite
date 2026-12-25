@@ -8,9 +8,11 @@ import styles from './PlainTextTerminal.module.css';
  * mode": shown instead of the in-CRT 3D rendering when toggled on (mobile
  * readability, accessibility, or just preference). Shares the same command
  * engine (`terminalStore`, rendered by `TerminalView`) as the in-CRT canvas
- * renderer, so behaviour is identical either way.
+ * renderer, so behaviour is identical either way. `hasCrtFallback` (default
+ * true) hides "back to CRT view" for `src/fallback/Lite.tsx`, which forces
+ * `plainTextMode` permanently on since there's no 3D CRT to toggle back to.
  */
-export default function PlainTextTerminal() {
+export default function PlainTextTerminal({ hasCrtFallback = true }: { hasCrtFallback?: boolean }) {
   const mode = useAppStore((s) => s.mode);
   const exit = useAppStore((s) => s.exit);
   const plainTextMode = useTerminalStore((s) => s.plainTextMode);
@@ -23,9 +25,11 @@ export default function PlainTextTerminal() {
       <div className={styles.scanlines} />
       {open && (
         <div className={styles.topBar}>
-          <button type="button" onClick={togglePlainTextMode}>
-            back to CRT view
-          </button>
+          {hasCrtFallback && (
+            <button type="button" onClick={togglePlainTextMode}>
+              back to CRT view
+            </button>
+          )}
           <button type="button" onClick={exit}>
             exit
           </button>

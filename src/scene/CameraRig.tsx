@@ -1,7 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+
+// `?debug`-only free camera. drei's `OrbitControls` statically imports `three-stdlib`'s barrel
+// (every loader/modifier/util it ships, including `BufferGeometryUtils` — 923 kB alone), so a
+// plain top-level import would ship that whole barrel to every visitor. Importing drei's own
+// `index.js` barrel here (even dynamically) re-merges it with the many OTHER static `'@react-
+// three/drei'` imports elsewhere in the scene, undoing the split — importing the specific
+// submodule file instead keeps this one genuinely isolated, fetched only when `?debug` renders it.
+const OrbitControls = lazy(() => import('@react-three/drei/core/OrbitControls.js').then((m) => ({ default: m.OrbitControls })));
 import { MathUtils, Vector3 } from 'three';
 import type { PartId } from '../data/types';
 import {
@@ -190,13 +197,15 @@ export default function CameraRig({ power, caseOpen, focusT, focusedPart, orbitE
   };
 
   return (
-    <OrbitControls
-      ref={controlsRef}
-      target={CAMERA_LOOK_TARGET}
-      minDistance={0.15}
-      maxDistance={4}
-      maxPolarAngle={Math.PI / 2 - 0.02}
-      onChange={scheduleLog}
-    />
+    <Suspense fallback={null}>
+      <OrbitControls
+        ref={controlsRef}
+        target={CAMERA_LOOK_TARGET}
+        minDistance={0.15}
+        maxDistance={4}
+        maxPolarAngle={Math.PI / 2 - 0.02}
+        onChange={scheduleLog}
+      />
+    </Suspense>
   );
 }

@@ -1,6 +1,9 @@
 import { MathUtils } from 'three';
 import { PC_BOUNDS } from './pc/pcBounds';
-import { CRT_SCREEN_WIDTH as PC_CRT_SCREEN_WIDTH, CRT_SCREEN_HEIGHT as PC_CRT_SCREEN_HEIGHT } from './pc/constants';
+import {
+  CRT_SCREEN_WIDTH as PC_CRT_SCREEN_WIDTH,
+  CRT_SCREEN_HEIGHT as PC_CRT_SCREEN_HEIGHT,
+} from './pc/constants';
 
 /** Vertical field of view of the main `Canvas` camera — kept here so the framing maths below can reference it. */
 export const CAMERA_FOV_DEG = 38;
@@ -33,7 +36,8 @@ const TARGET_HEIGHT_FRACTION = 0.235;
  * OrbitControls to check how it reads interactively.
  */
 const cameraDistance =
-  PC_BOUNDS.size[1] / (TARGET_HEIGHT_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
+  PC_BOUNDS.size[1] /
+  (TARGET_HEIGHT_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
 const elevationRad = MathUtils.degToRad(CAMERA_ELEVATION_DEG);
 
 /**
@@ -55,7 +59,8 @@ const elevationRad = MathUtils.degToRad(CAMERA_ELEVATION_DEG);
  * estimate.
  */
 const MIDDLE_BAND_VERTICAL_OFFSET_FRACTION = 0;
-const viewportHeightWorldUnitsAtTarget = 2 * cameraDistance * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2);
+const viewportHeightWorldUnitsAtTarget =
+  2 * cameraDistance * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2);
 const verticalRetargetY = MIDDLE_BAND_VERTICAL_OFFSET_FRACTION * viewportHeightWorldUnitsAtTarget;
 
 export const CAMERA_LOOK_TARGET: [number, number, number] = [
@@ -104,10 +109,15 @@ export const FOCUS_DURATION = 0.9;
  * position is computed from the same body/bezel layout CRT.tsx uses, not
  * eyeballed, same reasoning as `pcBounds.ts`'s idle framing.
  */
-const CRT_SCREEN_CENTER: [number, number, number] = [0, 0.03 + (0.36 + 0.015) / 2, 0.4 * 0.5 + 0.001];
+const CRT_SCREEN_CENTER: [number, number, number] = [
+  0,
+  0.03 + (0.36 + 0.015) / 2,
+  0.4 * 0.5 + 0.001,
+];
 const TARGET_CRT_FILL_FRACTION = 0.85;
 const crtZoomDistance =
-  PC_CRT_SCREEN_HEIGHT / (TARGET_CRT_FILL_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
+  PC_CRT_SCREEN_HEIGHT /
+  (TARGET_CRT_FILL_FRACTION * 2 * Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG) / 2));
 
 export const CRT_ZOOM_CAMERA_TARGET: [number, number, number] = CRT_SCREEN_CENTER;
 export const CRT_ZOOM_CAMERA_POSITION: [number, number, number] = [
@@ -176,12 +186,25 @@ export const MOUSE_SLIDE_OFFSET: [number, number, number] = [0.08, -0.02, 0.13];
  * graph, which would need ref-forwarding every part back up to the camera
  * rig. Only the 6 clickable project parts get an entry — the webcam is no
  * longer focusable (Phase 6: it stays a static CRT accessory).
+ *
+ * **(Phase 6c)** Recomputed for the new "real ATX layout" positions in
+ * `Tower.tsx` (motherboard/GPU/sound card/PSU all moved to genuinely
+ * different spots rather than clustering near one small area) by running
+ * each part's own tower-local position through the same offset + ¾-yaw
+ * rotation `PC.tsx` applies to the whole tower group (`TOWER_X`/`TOWER_SIDE_YAW`
+ * at full `caseOpen`), then pulling the camera back along the same general
+ * direction the old values used. Like the old values, these are a step
+ * removed from exact — re-tune against a screenshot if the framing reads
+ * off.
  */
-export const FOCUS_CAMERA_OFFSETS: Record<string, { position: [number, number, number]; target: [number, number, number] }> = {
-  motherboard: { position: [-0.252, 0.304, 0.633], target: [-0.267, 0.23, 0.065] },
-  ram: { position: [-0.252, 0.349, 0.633], target: [-0.267, 0.275, 0.065] },
-  heatsinkFan: { position: [-0.252, 0.326, 0.633], target: [-0.267, 0.2525, 0.065] },
-  soundCard: { position: [-0.252, 0.25, 0.633], target: [-0.267, 0.176, 0.065] },
-  gpu: { position: [-0.252, 0.223, 0.633], target: [-0.267, 0.149, 0.065] },
-  psu: { position: [-0.252, 0.449, 0.633], target: [-0.267, 0.375, 0.065] },
+export const FOCUS_CAMERA_OFFSETS: Record<
+  string,
+  { position: [number, number, number]; target: [number, number, number] }
+> = {
+  motherboard: { position: [-0.302, 0.2, 0.444], target: [-0.362, 0.2, -0.106] },
+  ram: { position: [-0.223, 0.355, 0.4], target: [-0.283, 0.355, -0.15] },
+  heatsinkFan: { position: [-0.275, 0.27, 0.449], target: [-0.335, 0.27, -0.101] },
+  soundCard: { position: [-0.198, 0.15, 0.394], target: [-0.258, 0.15, -0.156] },
+  gpu: { position: [-0.212, 0.14, 0.419], target: [-0.272, 0.14, -0.132] },
+  psu: { position: [-0.135, 0.399, 0.452], target: [-0.195, 0.399, -0.098] },
 };

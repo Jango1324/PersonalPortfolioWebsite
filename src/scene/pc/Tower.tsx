@@ -14,7 +14,7 @@ import Hdd from '../parts/Hdd';
 import CdromDrive from '../parts/CdromDrive';
 import FloppyDrive from '../parts/FloppyDrive';
 import Gpu from '../parts/Gpu';
-import RibbonCables from '../parts/RibbonCables';
+import RibbonCables, { type CableRun } from '../parts/RibbonCables';
 import Hotspot from './Hotspot';
 import {
   TOWER_WIDTH,
@@ -53,27 +53,104 @@ function drawStickers(ctx: CanvasRenderingContext2D) {
   ctx.fillText('INSIDE', w * 0.78, h / 2 + 8);
 }
 
-/** Fixed, assembled positions for every internal part — Phase 6 replaces the old explode offsets
- * entirely: nothing here moves. Revealed by the side-panel door opening (`SidePanel.tsx`), never
- * by motion of its own. */
-const MOTHERBOARD_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.02, TOWER_HEIGHT * 0.5, 0];
-const RAM_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.03, TOWER_HEIGHT * 0.6, 0.05];
-const HEATSINK_POS: [number, number, number] = [
-  -TOWER_WIDTH / 2 + 0.05,
-  TOWER_HEIGHT * 0.55,
-  -0.02,
-];
-const SOUND_CARD_POS: [number, number, number] = [
-  -TOWER_WIDTH / 2 + 0.025,
-  TOWER_HEIGHT * 0.38,
-  -0.06,
-];
-const GPU_POS: [number, number, number] = [-TOWER_WIDTH / 2 + 0.025, TOWER_HEIGHT * 0.32, 0.08];
-const PSU_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.08, -TOWER_DEPTH / 2 + 0.1];
-const HDD_POS: [number, number, number] = [0.02, TOWER_HEIGHT * 0.75, TOWER_DEPTH / 2 - 0.12];
+/**
+ * Fixed, assembled positions for every internal part — a real ATX mid-tower layout viewed from
+ * the open side (CLAUDE.md §3 "Physical layout", Phase 6c): the motherboard lies flat against
+ * the far wall filling most of it; the GPU/sound card plug perpendicular into its lower-half
+ * slots, sticking out toward the viewer with their brackets toward the back; the CPU+heatsink
+ * sits upper-middle with RAM to its right; the PSU occupies the top-back corner; the drive bays
+ * (CD-ROM/floppy) stay top-front, with the HDD moved down into its own 3.5" cage lower-front.
+ * Nothing here moves — revealed by the side-panel door opening (`SidePanel.tsx`), never by
+ * motion of its own.
+ */
+const MOTHERBOARD_POS: [number, number, number] = [-0.095, 0.2, -0.01];
+const RAM_POS: [number, number, number] = [-0.091, 0.355, -0.1];
+const HEATSINK_POS: [number, number, number] = [-0.077, 0.27, -0.03];
+const SOUND_CARD_POS: [number, number, number] = [-0.082, 0.15, -0.125];
+const GPU_POS: [number, number, number] = [-0.069, 0.14, -0.1];
+const PSU_POS: [number, number, number] = [0, 0.399, -0.147];
+const HDD_POS: [number, number, number] = [0.02, 0.1, 0.1];
 const CDROM_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.09, TOWER_DEPTH / 2 - 0.1];
 const FLOPPY_POS: [number, number, number] = [0, TOWER_HEIGHT - 0.145, TOWER_DEPTH / 2 - 0.1];
-const RIBBON_POS: [number, number, number] = [-0.02, TOWER_HEIGHT * 0.6, 0.02];
+
+/**
+ * Cable endpoints — where a real ribbon or power lead actually terminates on each part, not an
+ * arbitrary floating spot (CLAUDE.md §3 "Physical layout": "nothing floats. Everything is
+ * attached to something."). Hand-picked from each part's own assembled position/geometry above,
+ * same spirit as `FOCUS_CAMERA_OFFSETS` in `sceneConstants.ts` — approximate, not derived live
+ * from the part meshes themselves.
+ */
+const MOBO_IDE_HEADER: [number, number, number] = [-0.091, 0.1025, 0.1];
+const MOBO_ATX_HEADER: [number, number, number] = [-0.093, 0.3, 0.09];
+const HDD_CONNECTOR: [number, number, number] = [0.02, 0.1, 0.0265];
+const CDROM_CONNECTOR: [number, number, number] = [
+  0,
+  TOWER_HEIGHT - 0.09,
+  TOWER_DEPTH / 2 - 0.1 - 0.095,
+];
+const FLOPPY_CONNECTOR: [number, number, number] = [
+  0,
+  TOWER_HEIGHT - 0.145,
+  TOWER_DEPTH / 2 - 0.1 - 0.0735,
+];
+const PSU_CABLE_EXIT: [number, number, number] = [0, 0.399 - 0.086 / 2 - 0.01, -0.147];
+/** The `ribbonCables` hotspot's own anchor — every cable run below is expressed relative to
+ * this point. Chosen near the drives, where most of the runs converge. */
+const RIBBON_ANCHOR = HDD_CONNECTOR;
+
+function sub(a: [number, number, number], b: [number, number, number]): [number, number, number] {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+/** A gentle droop partway between two points, so a cable reads as hanging/routed rather than a
+ * perfectly rigid straight rod. */
+function sag(
+  a: [number, number, number],
+  b: [number, number, number],
+  amount = 0.02,
+): [number, number, number] {
+  return [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - amount, (a[2] + b[2]) / 2];
+}
+function relRun(
+  anchor: [number, number, number],
+  a: [number, number, number],
+  b: [number, number, number],
+  s = 0.02,
+) {
+  return [sub(a, anchor), sub(sag(a, b, s), anchor), sub(b, anchor)] as [number, number, number][];
+}
+
+const CABLE_RUNS: CableRun[] = [
+  {
+    kind: 'ribbon',
+    color: '#c0c0b8',
+    size: 0.02,
+    points: relRun(RIBBON_ANCHOR, MOBO_IDE_HEADER, HDD_CONNECTOR),
+  },
+  {
+    kind: 'ribbon',
+    color: '#c0c0b8',
+    size: 0.02,
+    points: relRun(RIBBON_ANCHOR, MOBO_IDE_HEADER, CDROM_CONNECTOR),
+  },
+  {
+    kind: 'ribbon',
+    color: '#b8b8b0',
+    size: 0.013,
+    points: relRun(RIBBON_ANCHOR, MOBO_IDE_HEADER, FLOPPY_CONNECTOR),
+  },
+  {
+    kind: 'round',
+    color: '#2a2a2a',
+    size: 0.0045,
+    points: relRun(RIBBON_ANCHOR, PSU_CABLE_EXIT, MOBO_ATX_HEADER, 0.03),
+  },
+  {
+    kind: 'round',
+    color: '#2a2a2a',
+    size: 0.0035,
+    points: relRun(RIBBON_ANCHOR, PSU_CABLE_EXIT, HDD_CONNECTOR, 0.03),
+  },
+];
 
 interface TowerProps {
   /** Only hotspots respond to hover/click once the interior view has settled. */
@@ -348,12 +425,12 @@ export default function Tower({ interactive }: TowerProps) {
       </Hotspot>
       <Hotspot
         id="ribbonCables"
-        position={RIBBON_POS}
+        position={RIBBON_ANCHOR}
         devicePath="/dev/ribbon0"
         deviceLabel="ide ribbon + power cables"
         enabled={interactive}
       >
-        <RibbonCables position={[0, 0, 0]} />
+        <RibbonCables runs={CABLE_RUNS} />
       </Hotspot>
     </group>
   );

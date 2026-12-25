@@ -1,40 +1,106 @@
-import { Instance, Instances } from '@react-three/drei';
+import { useMemo } from 'react';
+import { Quaternion, Vector3 } from 'three';
 
-const PLEAT_COUNT = 10;
-const PLEAT_ANGLE = 0.35;
+type Point3 = [number, number, number];
 
-const POWER_LEADS: { offset: [number, number, number]; color: string }[] = [
-  { offset: [-0.012, 0.01, 0], color: '#2a2a2a' },
-  { offset: [0, 0.012, 0.004], color: '#b02020' },
-  { offset: [0.012, 0.01, -0.004], color: '#d8c020' },
-];
+/** A flat grey IDE ribbon or a round power lead, as a short chain of straight segments between
+ * real waypoints — CLAUDE.md §3 "Physical layout" (Phase 6c): "nothing floats. Everything is
+ * attached to something." Replaces Phase 6's single decorative cable clump, which sat at one
+ * fixed spot with no relation to the drives/motherboard/PSU it was meant to represent. */
+export interface CableRun {
+  /** 2 or 3 world-relative waypoints (relative to this component's own `position`) — a straight
+   * run or one gentle bend. */
+  points: Point3[];
+  color: string;
+  /** Ribbon (flat box cross-section) vs a round power lead (cylinder). */
+  kind: 'ribbon' | 'round';
+  /** Cross-section size: ribbon width or round radius. */
+  size?: number;
+}
 
-/** Grey IDE ribbon cable, pleated/twisted rather than a flat plane, plus a separate bundle of
- * round power-cable leads alongside it — non-clickable set dressing (CLAUDE.md §3: "grey ribbon
- * cables and a power-cable bundle"), Phase 6 detail pass. */
-export default function RibbonCables({ position }: { position: [number, number, number] }) {
+function useSegmentTransform(from: Point3, to: Point3, axis: 'x' | 'y') {
+  return useMemo(() => {
+    const a = new Vector3(...from);
+    const b = new Vector3(...to);
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const dir = b.clone().sub(a);
+    const length = dir.length();
+    if (length > 0.00001) dir.normalize();
+    const base = axis === 'x' ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+    const quat = new Quaternion().setFromUnitVectors(base, length > 0.00001 ? dir : base);
+    return { mid: [mid.x, mid.y, mid.z] as Point3, length, quat };
+  }, [from, to, axis]);
+}
+
+function RibbonSegment({
+  from,
+  to,
+  color,
+  width,
+}: {
+  from: Point3;
+  to: Point3;
+  color: string;
+  width: number;
+}) {
+  const { mid, length, quat } = useSegmentTransform(from, to, 'x');
   return (
-    <group name="ribbon-cables" position={position}>
-      {/* Pleated ribbon: short overlapping segments alternating a slight twist, rather than one
-          flat plane, so it reads as a folded ribbon rather than a rigid card. */}
-      <Instances limit={PLEAT_COUNT} castShadow>
-        <boxGeometry args={[0.1, 0.018, 0.0015]} />
-        <meshStandardMaterial color="#c0c0b8" roughness={0.6} />
-        {Array.from({ length: PLEAT_COUNT }, (_, i) => (
-          <Instance
-            key={i}
-            position={[0, 0.08 - i * 0.016, Math.sin(i * 0.9) * 0.01]}
-            rotation={[0, 0, (i % 2 === 0 ? 1 : -1) * PLEAT_ANGLE]}
-          />
-        ))}
-      </Instances>
+    <mesh position={mid} quaternion={quat} castShadow>
+      <boxGeometry args={[length, width, 0.0015]} />
+      <meshStandardMaterial color={color} roughness={0.6} />
+    </mesh>
+  );
+}
 
-      {/* Separate power-cable bundle alongside the ribbon */}
-      {POWER_LEADS.map(({ offset, color }, i) => (
-        <mesh key={i} position={[0.07 + offset[0], offset[1], offset[2]]} rotation={[0.25, 0, 0.1]}>
-          <cylinderGeometry args={[0.003, 0.003, 0.14, 8]} />
-          <meshStandardMaterial color={color} roughness={0.6} />
-        </mesh>
+function RoundSegment({
+  from,
+  to,
+  color,
+  radius,
+}: {
+  from: Point3;
+  to: Point3;
+  color: string;
+  radius: number;
+}) {
+  const { mid, length, quat } = useSegmentTransform(from, to, 'y');
+  return (
+    <mesh position={mid} quaternion={quat} castShadow>
+      <cylinderGeometry args={[radius, radius, length, 8]} />
+      <meshStandardMaterial color={color} roughness={0.6} />
+    </mesh>
+  );
+}
+
+function Run({ run }: { run: CableRun }) {
+  const segments = run.points
+    .slice(0, -1)
+    .map((from, i) => [from, run.points[i + 1]] as [Point3, Point3]);
+  return (
+    <>
+      {segments.map(([from, to], i) =>
+        run.kind === 'ribbon' ? (
+          <RibbonSegment key={i} from={from} to={to} color={run.color} width={run.size ?? 0.018} />
+        ) : (
+          <RoundSegment key={i} from={from} to={to} color={run.color} radius={run.size ?? 0.0032} />
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * Grey IDE ribbon cables running from the motherboard's IDE header to each drive, plus the PSU's
+ * power leads running to the motherboard's ATX header and the hard drive — every run is a real
+ * path between two assembled parts' actual positions (computed once in `Tower.tsx` and passed
+ * in as `runs`), not a static prop floating in open space. Non-clickable set dressing
+ * (CLAUDE.md §3).
+ */
+export default function RibbonCables({ runs }: { runs: CableRun[] }) {
+  return (
+    <group name="ribbon-cables">
+      {runs.map((run, i) => (
+        <Run key={i} run={run} />
       ))}
     </group>
   );

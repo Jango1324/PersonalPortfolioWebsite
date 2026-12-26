@@ -127,38 +127,37 @@ the Vercel project.
 
 ## Content checklist
 
-Phase 6b built out the shared project panel (`src/panels/ProjectDetail.tsx`, used by both the
-open-case `focus` view and the desktop's My Projects window) and each hardware part's micro-demo
-against real data shapes, but the actual media files don't exist yet — every `media` entry in
-`src/data/projects.ts` points at a path under `public/projects/<slug>/` that 404s today, so the
-panel's `MediaCarousel` falls through to its "media coming soon" placeholder for all of them. The
-list below is every file (and the couple of outstanding links) still needed, grouped by project —
-drop a file in at the path shown and it starts rendering with no further code changes.
+Real media now backs UniToMBench, JPod, Vision-Assisted Pedestrian Detection, and the Bell 407
+CAD project — stills converted to webp (`scripts/process-project-media.mjs`, ≤300 KB each,
+originals kept out of the build under `assets-src/projects/<slug>/`), demo videos as a
+click-to-play facade (`MediaCarousel.tsx`'s `video-embed` media type: a local webp thumbnail +
+play button, swapping to a `youtube-nocookie.com`/Google Drive `/preview` iframe only once
+clicked, with an "open in new tab" fallback) rather than re-hosted video files. Mentoria Hub,
+the Banking Recommender, and UAE National Robotics Team have no `media` field at all — rather
+than show a placeholder, the panel's media area doesn't render for them (`MediaCarousel`
+returns `null` on empty/missing media).
 
-- [ ] `public/projects/unitombench/figure-01.png` — a pipeline/results figure for the paper
-- [ ] `public/projects/mentoria-hub/screenshot-01.png` — knowledge-graph UI screenshot
-- [ ] `public/projects/mentoria-hub/demo.mp4` — short muted walkthrough
-- [ ] `public/projects/banking-recommender/dashboard-01.png` — recommender dashboard screenshot
-- [ ] `public/projects/jpod/device-01.jpg` — JPod, front view
-- [ ] `public/projects/jpod/device-02.jpg` — JPod, internals/wiring
-- [ ] `public/projects/jpod/demo.mp4` — UI demo: themes, progress bar, visualizer
-- [ ] `public/projects/pedestrian-detection/demo.mp4` — detection + traffic-signal demo footage
-      (also used directly by the Graphics card micro-demo, `GraphicsDemo.tsx`)
-- [ ] `public/projects/pedestrian-detection/setup-01.jpg` — Pi 4 + camera test rig
-- [ ] `public/projects/bell-407-cad/render-01.png` — engine assembly render, front
-- [ ] `public/projects/bell-407-cad/render-02.png` — engine assembly render, exploded
+Still outstanding:
+
+- [ ] UniToMBench `links.github` — no public repo link recorded yet (`demo`/`paper`/`pdf` are set)
+- [ ] Mentoria Hub, Banking Recommender — no media yet (screenshots/demo would go in
+      `public/projects/mentoria-hub/`, `public/projects/banking-recommender/`, matching the
+      pipeline above)
+- [ ] UAE National Robotics Team — no media yet (team/robot photos would go in
+      `public/projects/uae-robotics/`)
 - [ ] `public/projects/bell-407-cad/engine.glb` — optional: a real engine model for the CPU
       cooler micro-demo's wireframe (`CoolerDemo.tsx`/`EngineViewer.tsx`); until this lands it
       falls back to a procedural placeholder turbine, which is a perfectly fine permanent state
       if a real model never gets exported
-- [ ] `public/projects/uae-robotics/team-01.jpg` — team at FIRST Global, Singapore (also used
-      directly by the Motherboard micro-demo, `MotherboardDemo.tsx`)
-- [ ] `public/projects/uae-robotics/robot-01.jpg` — team robot chassis and intake
-- [ ] UniToMBench `links.github` — no public repo link recorded yet (paper/demo link already set)
-- [ ] JPod `links.demo`/`links.live` — no recorded demo/deployed link yet (only GitHub is set)
+- [ ] `public/projects/pedestrian-detection/demo.mp4` — the Graphics card micro-demo
+      (`GraphicsDemo.tsx`) still plays a raw, autoplaying, muted-loop video file inline (not the
+      YouTube facade — that demo needs a file it can loop silently behind an overlay, not a
+      third-party iframe with its own chrome); still shows its own "media coming soon" placeholder
+      until a short local clip is added there specifically
 
 Every image/video needs a credits entry in `src/data/credits.ts` only if it isn't original —
-anything Zhangir shot/recorded himself doesn't need one (CLAUDE.md §3/§8).
+anything Zhangir shot/recorded himself doesn't need one (CLAUDE.md §3/§8). Everything added this
+pass is Zhangir's own photos/renders/recordings/paper, so none of it needed an entry.
 
 ## Credits
 

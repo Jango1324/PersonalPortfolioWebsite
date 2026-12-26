@@ -6,16 +6,19 @@ type Signal = 'RED' | 'WALK';
 const CYCLE_MS = 4000;
 
 /**
- * Graphics card micro-demo — Vision-Assisted Pedestrian Detection (CLAUDE.md §3 table). A small
- * video panel (falls back to a tasteful placeholder if `demo.mp4` 404s) with an animated
- * "PERSON 0.92" bounding box, plus a traffic-signal widget cycling RED → WALK, matching the real
- * project's "simulated traffic logic (vehicle RED / pedestrian WALK)". Reduced motion: box and
- * signal both freeze on one static frame instead of animating.
+ * Graphics card micro-demo — Vision-Assisted Pedestrian Detection (CLAUDE.md §3 table). A still
+ * "camera feed" (the project's own saved YouTube thumbnail — a real frame with a person in it,
+ * not a generic photo) with an animated "PERSON 0.92" bounding box drawn over it, plus a
+ * traffic-signal widget cycling RED → WALK, matching the real project's "simulated traffic logic
+ * (vehicle RED / pedestrian WALK)". A still image rather than a looping video file: there's no
+ * raw clip to loop silently behind the overlay, only the YouTube-hosted demo already linked from
+ * the project panel's own media carousel. Reduced motion: box and signal both freeze on one
+ * static frame instead of animating.
  */
 export default function GraphicsDemo({ active }: { active: boolean }) {
   const reduced = prefersReducedMotion();
   const [signal, setSignal] = useState<Signal>('RED');
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
     if (!active || reduced) return undefined;
@@ -30,22 +33,22 @@ export default function GraphicsDemo({ active }: { active: boolean }) {
       <p className={styles.demoLabel}>Live demo — detection + traffic logic</p>
       <div className={styles.cameraRow}>
         <div className={styles.cameraFeed}>
-          {!videoFailed ? (
-            <video
-              className={styles.cameraVideo}
-              src="/projects/pedestrian-detection/demo.mp4"
-              muted
-              loop
-              playsInline
-              autoPlay={active && !reduced}
-              onError={() => setVideoFailed(true)}
+          {!imageFailed ? (
+            <img
+              className={styles.cameraMedia}
+              src="/projects/pedestrian-detection/demo-thumb.webp"
+              alt="Pedestrian detection camera feed"
+              onError={() => setImageFailed(true)}
             />
           ) : (
             <div className={styles.placeholderCard}>
               <span>Media coming soon</span>
             </div>
           )}
-          <div className={`${styles.bbox} ${active && !reduced ? styles.bboxAnimated : ''}`} aria-hidden="true">
+          <div
+            className={`${styles.bbox} ${active && !reduced ? styles.bboxAnimated : ''}`}
+            aria-hidden="true"
+          >
             <span className={styles.bboxLabel}>PERSON 0.92</span>
           </div>
         </div>

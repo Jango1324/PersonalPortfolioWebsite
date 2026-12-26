@@ -15,8 +15,18 @@ export const projects: Project[] = [
       'Co-author, LLM research — Python benchmarking pipeline across 1,000+ theory-of-mind test cases, +40% evaluation coverage',
       'Debugged eval logic and analyzed failure modes across frontier and open-source LLMs (Hugging Face)',
     ],
-    links: { demo: 'https://arxiv.org/abs/2506.09450', paper: 'https://arxiv.org/abs/2506.09450' },
-    media: [{ type: 'image', src: '/projects/unitombench/figure-01.png', alt: 'UniToMBench evaluation pipeline figure' }],
+    links: {
+      demo: 'https://arxiv.org/abs/2506.09450',
+      paper: 'https://arxiv.org/abs/2506.09450',
+      pdf: '/projects/unitombench/paper.pdf',
+    },
+    media: [
+      {
+        type: 'image',
+        src: '/projects/unitombench/paper-preview.webp',
+        alt: 'UniToMBench paper, page 1',
+      },
+    ],
     research: true,
   },
   {
@@ -32,10 +42,6 @@ export const projects: Project[] = [
     bullets: [
       'Full-stack learning platform, Next.js 15 + PostgreSQL + Vercel; 3 core features',
       'PostgreSQL-backed knowledge graph with interactive SVG front end',
-    ],
-    media: [
-      { type: 'image', src: '/projects/mentoria-hub/screenshot-01.png', alt: 'Mentoria Hub knowledge graph screenshot' },
-      { type: 'video', src: '/projects/mentoria-hub/demo.mp4', alt: 'Mentoria Hub walkthrough demo' },
     ],
   },
   {
@@ -53,7 +59,6 @@ export const projects: Project[] = [
       'Explainable rule-based scoring; KMeans/UMAP customer archetypes',
       'Local LLM (LM Studio) push notifications with deterministic fallback',
     ],
-    media: [{ type: 'image', src: '/projects/banking-recommender/dashboard-01.png', alt: 'Banking recommender dashboard screenshot' }],
   },
 
   // --- Engineering side (teardown) ---
@@ -66,7 +71,14 @@ export const projects: Project[] = [
     summary:
       'ESP32 portable music player with a custom embedded UI, rotary encoder input, and microSD audio.',
     stack: ['C++', 'Arduino/ESP-IDF', 'FAT32'],
-    hardwareSkills: ['ESP32', 'SPI', 'ST7789 TFT', 'Rotary encoder', 'microSD', 'Audio circuit design'],
+    hardwareSkills: [
+      'ESP32',
+      'SPI',
+      'ST7789 TFT',
+      'Rotary encoder',
+      'microSD',
+      'Audio circuit design',
+    ],
     bullets: [
       'ESP32 + 2.4" ST7789 TFT (SPI), rotary encoder, microSD audio, custom 3.5 mm output circuit',
       'Embedded UI: progress, metadata, shuffle, volume, visualizer, 6 themes',
@@ -74,11 +86,23 @@ export const projects: Project[] = [
       'Debugged shared power rails, UART, FAT32 ordering, encoder noise, audio routing',
       'Roadmap: direct SD playback, Bluetooth A2DP, album art',
     ],
-    links: { github: 'https://github.com/Jango1324' },
+    links: {
+      github: 'https://github.com/Jango1324',
+      demo: 'https://drive.google.com/file/d/1JkZfaLNroZkaNt3VqADHWRDShWT7l97q/view',
+    },
     media: [
-      { type: 'image', src: '/projects/jpod/device-01.jpg', alt: 'JPod ESP32 music player, front view' },
-      { type: 'image', src: '/projects/jpod/device-02.jpg', alt: 'JPod internals and wiring' },
-      { type: 'video', src: '/projects/jpod/demo.mp4', alt: 'JPod UI demo: themes, progress bar, visualizer' },
+      {
+        type: 'image',
+        src: '/projects/jpod/device-01.webp',
+        alt: 'JPod ESP32 music player, breadboard prototype',
+      },
+      {
+        type: 'video-embed',
+        src: '/projects/jpod/device-01.webp',
+        alt: 'JPod UI demo: themes, progress bar, visualizer',
+        embedSrc: 'https://drive.google.com/file/d/1JkZfaLNroZkaNt3VqADHWRDShWT7l97q/preview',
+        externalUrl: 'https://drive.google.com/file/d/1JkZfaLNroZkaNt3VqADHWRDShWT7l97q/view',
+      },
     ],
     componentMesh: 'soundCard',
     idleDetail: 'speaker cone pulses subtly',
@@ -101,8 +125,18 @@ export const projects: Project[] = [
       'End-to-end sense → decide → actuate pipeline',
     ],
     media: [
-      { type: 'video', src: '/projects/pedestrian-detection/demo.mp4', alt: 'Pedestrian detection demo footage' },
-      { type: 'image', src: '/projects/pedestrian-detection/setup-01.jpg', alt: 'Pi 4 + camera test rig' },
+      {
+        type: 'image',
+        src: '/projects/pedestrian-detection/setup-01.webp',
+        alt: 'Pi 4 + camera test rig',
+      },
+      {
+        type: 'video-embed',
+        src: '/projects/pedestrian-detection/demo-thumb.webp',
+        alt: 'Pedestrian detection demo footage',
+        embedSrc: 'https://www.youtube-nocookie.com/embed/s8YpbszbvGQ',
+        externalUrl: 'https://youtu.be/s8YpbszbvGQ',
+      },
     ],
     componentMesh: 'gpu',
     idleDetail: 'traces + die catch the interior light',
@@ -124,8 +158,23 @@ export const projects: Project[] = [
       'Ran team meetings and design docs',
     ],
     media: [
-      { type: 'image', src: '/projects/bell-407-cad/render-01.png', alt: 'Bell 407 engine assembly render, front' },
-      { type: 'image', src: '/projects/bell-407-cad/render-02.png', alt: 'Bell 407 engine assembly render, exploded' },
+      {
+        type: 'image',
+        src: '/projects/bell-407-cad/render-01.webp',
+        alt: 'Bell 407 engine assembly render',
+      },
+      {
+        type: 'image',
+        src: '/projects/bell-407-cad/render-02.webp',
+        alt: 'Bell 407 rotor hub detail render',
+      },
+      {
+        type: 'video-embed',
+        src: '/projects/bell-407-cad/demo-thumb.webp',
+        alt: 'Bell 407 engine assembly walkthrough video',
+        embedSrc: 'https://www.youtube-nocookie.com/embed/9KuMBIv1l1E',
+        externalUrl: 'https://youtu.be/9KuMBIv1l1E',
+      },
     ],
     componentMesh: 'heatsinkFan',
     idleDetail: 'fan spins; speeds up on hover',
@@ -144,10 +193,6 @@ export const projects: Project[] = [
       'Led 6-person team; 17th of 191 countries',
       'Designed/built chassis and intake',
       'Integrated mechanical, electrical, software subsystems',
-    ],
-    media: [
-      { type: 'image', src: '/projects/uae-robotics/team-01.jpg', alt: 'UAE National Robotics Team at FIRST Global, Singapore' },
-      { type: 'image', src: '/projects/uae-robotics/robot-01.jpg', alt: 'Team robot chassis and intake' },
     ],
     componentMesh: 'motherboard',
     idleDetail: 'traces glow on hover',

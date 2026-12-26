@@ -36,6 +36,9 @@ export interface ProjectLinks {
   paper?: string;
   /** A deployed/live link, distinct from a recorded `demo`. */
   live?: string;
+  /** A directly-hosted PDF under `public/`, e.g. a co-authored paper — distinct from `paper`,
+   * which is usually an external publication page (arXiv, a journal, …). */
+  pdf?: string;
 }
 
 /** One media item for a project panel's carousel — CLAUDE.md §7: "photos, short muted looping
@@ -43,10 +46,17 @@ export interface ProjectLinks {
  * falls back to a placeholder card per-item if the file 404s, so these can be declared ahead of
  * the real asset landing (see README "Content checklist"). */
 export interface ProjectMedia {
-  type: 'image' | 'video';
-  /** Path under `public/`, e.g. `/projects/jpod/device-01.jpg`. */
+  type: 'image' | 'video' | 'video-embed';
+  /** Path under `public/`, e.g. `/projects/jpod/device-01.webp`. For `video-embed`, the local
+   * thumbnail shown before the viewer clicks play (never hotlinked from the video host). */
   src: string;
   alt: string;
+  /** `video-embed` only: the iframe `src` to swap in once the viewer clicks play — a
+   * youtube-nocookie.com or Google Drive `/preview` URL, not the page the link itself points to. */
+  embedSrc?: string;
+  /** `video-embed` only: the original watch-page URL, for the "open in new tab" fallback shown
+   * alongside the facade (also used if the embed itself fails to load). */
+  externalUrl?: string;
 }
 
 export interface Project {

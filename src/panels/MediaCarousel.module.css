@@ -17,6 +17,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  border: none;
 }
 
 .placeholder {
@@ -41,6 +42,66 @@
 .placeholderIcon {
   font-size: 1.5rem;
   opacity: 0.6;
+}
+
+.facade {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: block;
+}
+
+.playButton {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 3.2rem;
+  height: 3.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid color-mix(in srgb, var(--text) 60%, transparent);
+  color: var(--text);
+  font-size: 1.2rem;
+  padding-left: 0.2rem;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.facade:hover .playButton,
+.facade:focus-visible .playButton {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.openNewTab {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
+  border-radius: 0.25rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.openNewTab:hover,
+.openNewTab:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .arrow {

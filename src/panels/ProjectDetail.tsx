@@ -3,11 +3,12 @@ import type { PartContent } from '../data/partContent';
 import MediaCarousel from './MediaCarousel';
 import styles from './ProjectDetail.module.css';
 
-const LINK_LABELS: { key: 'github' | 'demo' | 'paper' | 'live'; label: string }[] = [
+const LINK_LABELS: { key: 'github' | 'demo' | 'paper' | 'live' | 'pdf'; label: string }[] = [
   { key: 'github', label: 'GitHub' },
   { key: 'demo', label: 'Demo' },
   { key: 'paper', label: 'Paper' },
   { key: 'live', label: 'Live' },
+  { key: 'pdf', label: 'PDF' },
 ];
 
 export interface ProjectDetailProps {
@@ -28,7 +29,14 @@ export interface ProjectDetailProps {
  * and prev/next navigation. `ProjectPanel.tsx` wraps this in the slide-in/bottom-sheet chrome for
  * the 3D teardown; `MyProjects.tsx` renders it inline inside its window body.
  */
-export default function ProjectDetail({ content, demo, onPrev, onNext, prevLabel, nextLabel }: ProjectDetailProps) {
+export default function ProjectDetail({
+  content,
+  demo,
+  onPrev,
+  onNext,
+  prevLabel,
+  nextLabel,
+}: ProjectDetailProps) {
   const metaLine = [content.location, content.dates].filter(Boolean).join(' · ');
   const links = content.links ?? {};
   const hasLinks = LINK_LABELS.some(({ key }) => links[key]);

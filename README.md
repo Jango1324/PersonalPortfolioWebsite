@@ -91,21 +91,22 @@ links and browser back/forward. Both run against a built-and-previewed copy of t
 
 ## Scripts
 
-| Script                 | Does                                            |
-| ---------------------- | ----------------------------------------------- |
-| `npm run dev`          | Start the Vite dev server                       |
-| `npm run build`        | Type-check (`tsc -b`) and build for production  |
-| `npm run preview`      | Preview the production build locally            |
-| `npm run test`         | Run the vitest unit suite                       |
-| `npm run test:e2e`     | Run the Playwright smoke + flow suites          |
-| `npm run lint`         | Lint with ESLint                                |
-| `npm run lint:fix`     | Lint and auto-fix                               |
-| `npm run format`       | Format the repo with Prettier                   |
-| `npm run format:check` | Check formatting without writing                |
-| `npm run typecheck`    | Type-check only, no build output                |
-| `npm run logo`         | Regenerate `neofetch`'s ASCII logo from a photo |
-| `npm run render-parts` | Regenerate the 6 Lite-mode part renders         |
-| `npm run og-image`     | Regenerate `public/og.png`                      |
+| Script                 | Does                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`          | Start the Vite dev server                                                                                                            |
+| `npm run build`        | Type-check (`tsc -b`) and build for production                                                                                       |
+| `npm run preview`      | Preview the production build locally                                                                                                 |
+| `npm run test`         | Run the vitest unit suite                                                                                                            |
+| `npm run test:e2e`     | Run the Playwright smoke + flow suites                                                                                               |
+| `npm run lint`         | Lint with ESLint                                                                                                                     |
+| `npm run lint:fix`     | Lint and auto-fix                                                                                                                    |
+| `npm run format`       | Format the repo with Prettier                                                                                                        |
+| `npm run format:check` | Check formatting without writing                                                                                                     |
+| `npm run typecheck`    | Type-check only, no build output                                                                                                     |
+| `npm run logo`         | Regenerate `neofetch`'s ASCII logo from a photo                                                                                      |
+| `npm run render-parts` | Regenerate the 6 Lite-mode part renders                                                                                              |
+| `npm run og-image`     | Regenerate `public/og.png`                                                                                                           |
+| `npm run audit-tells`  | Capture CSS-inlined HTML snapshots of `/`, `/resume`, and a 404 route for a static "AI design tells" linter (e.g. `ai-design-tells`) |
 
 All scripts are plain Node/npm invocations and run the same on Windows, macOS, and Linux.
 

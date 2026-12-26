@@ -77,7 +77,7 @@ export default function Lite({ onTry3D }: { onTry3D: () => void }) {
     <main className={styles.page}>
       <div className={styles.persistentCluster}>
         <Link to="/resume" className={styles.skipLink}>
-          Skip &rarr; plain résumé
+          Skip to plain résumé
         </Link>
         <button type="button" className={styles.soundLink} onClick={toggleSound} aria-pressed={soundOn}>
           Sound: {soundOn ? 'On' : 'Off'}
@@ -97,18 +97,12 @@ export default function Lite({ onTry3D }: { onTry3D: () => void }) {
           />
           <div className={styles.choices}>
             <button type="button" className={styles.choiceButton} onClick={handlePowerOn}>
-              <span className={styles.icon} aria-hidden="true">
-                &#9211;
-              </span>
               Power on
-              <span className={styles.hint}>&rarr; terminal</span>
+              <span className={styles.hint}>PWR SW · J1</span>
             </button>
             <button type="button" className={styles.choiceButton} onClick={handleOpenItUp}>
-              <span className={styles.icon} aria-hidden="true">
-                &#9881;
-              </span>
               Open it up
-              <span className={styles.hint}>&rarr; hardware</span>
+              <span className={styles.hint}>CHASSIS INTRU · J2</span>
             </button>
           </div>
           <p className={styles.srOnly}>Personal Website</p>

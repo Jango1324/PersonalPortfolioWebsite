@@ -5,7 +5,9 @@
   background: #05100a;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.6s ease;
+  /* A CRT raster snapping to brightness almost instantly rather than a plain fade — quick
+     initial reveal, gentle settle. */
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

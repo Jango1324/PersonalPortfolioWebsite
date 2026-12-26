@@ -97,12 +97,6 @@
   border-top: none;
 }
 
-.icon {
-  font-size: 1.1rem;
-  opacity: 0.7;
-  line-height: 1;
-}
-
 .label {
   font-size: clamp(1.6rem, 3.2vw, 2.4rem);
   font-weight: 500;
@@ -112,7 +106,7 @@
 }
 
 .hint {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -152,8 +146,8 @@
   text-shadow: 0 0 10px rgba(57, 255, 136, 0.45);
 }
 
-.active .icon {
-  opacity: 1;
+.active .hint {
+  color: var(--accent);
 }
 
 /* The other side dims a little while one is hovered/focused. */

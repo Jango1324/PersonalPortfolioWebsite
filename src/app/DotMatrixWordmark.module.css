@@ -12,7 +12,9 @@
 
 .lit {
   fill: var(--headline, #ede6d6);
-  transition: opacity 0.45s ease;
+  /* A single dot/LED switching on is near-instant — the "scan" look comes entirely from each
+     dot's own staggered delay (DotMatrixWordmark.tsx), not from a slow per-dot fade. */
+  transition: opacity 0.3s cubic-bezier(0.11, 0, 0.5, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

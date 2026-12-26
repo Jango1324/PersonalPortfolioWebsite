@@ -106,10 +106,6 @@
   color: var(--accent);
 }
 
-.icon {
-  font-size: 1.5rem;
-}
-
 .hint {
   font-size: 0.75rem;
   color: var(--accent);
@@ -199,7 +195,7 @@
 
 .cardPath {
   font-family: var(--font-headline);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--accent);
 }
 

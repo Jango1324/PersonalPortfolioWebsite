@@ -78,7 +78,7 @@ export default function Landing() {
           utility controls that make sense to reach in any mode, not idle-only chrome. */}
       <div className={styles.persistentCluster}>
         <Link to="/resume" className={styles.skipLink}>
-          Skip &rarr; plain résumé
+          Skip to plain résumé
         </Link>
         <button
           type="button"

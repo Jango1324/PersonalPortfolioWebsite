@@ -122,7 +122,7 @@ export const projects: Project[] = [
       'Raspberry Pi 4, Python, OpenCV, Pi Camera, MobileNet-SSD',
       'Waiting-zone + dwell-time filtering to cut false activations',
       'GPIO servo camera repositioning; simulated traffic logic (vehicle RED / pedestrian WALK)',
-      'End-to-end sense → decide → actuate pipeline',
+      'Runs as a single script on the Pi, from camera frame to servo and signal response.',
     ],
     media: [
       {

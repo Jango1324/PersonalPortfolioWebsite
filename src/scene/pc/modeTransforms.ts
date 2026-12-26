@@ -12,8 +12,18 @@ import { FACING_DURATION, POWER_DURATION, CASE_OPEN_DURATION, FOCUS_DURATION } f
  * it calls are self-guarding (CLAUDE.md §4: "called by the driving hook
  * only"), so firing on both forward and reverse completion is safe and is
  * what lets one tween double as both a transition and its own reverse.
+ *
+ * `ease` defaults to a plain `power2.inOut` but each caller below picks its
+ * own: four physically different actions (a body turning, a screen powering
+ * up, a hinged door, a camera push-in) sharing one curve read as the same
+ * generic motion applied four times rather than four distinct mechanisms.
  */
-function useTweenedValue(target: number, duration: number, onReachTarget?: () => void): number {
+function useTweenedValue(
+  target: number,
+  duration: number,
+  onReachTarget?: () => void,
+  ease: string = 'power2.inOut',
+): number {
   const [value, setValue] = useState(target);
   const valueRef = useRef(target);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
@@ -39,7 +49,7 @@ function useTweenedValue(target: number, duration: number, onReachTarget?: () =>
     tweenRef.current = gsap.to(state, {
       v: target,
       duration,
-      ease: 'power2.inOut',
+      ease,
       onUpdate: () => {
         valueRef.current = state.v;
         setValue(state.v);
@@ -91,10 +101,17 @@ export function useModeTransforms(): ModeTransforms {
   const caseOpenTarget = mode === 'opening' || mode === 'open' || mode === 'focus' ? 1 : 0;
   const focusTarget = mode === 'focus' ? 1 : 0;
 
+  // facing: a body turning in place — the one case where a plain smooth inOut already fits.
   const facing = useTweenedValue(facingTarget, FACING_DURATION, advanceAfterFacing);
-  const power = useTweenedValue(powerTarget, POWER_DURATION, advanceAfterPoweringOn);
-  const caseOpen = useTweenedValue(caseOpenTarget, CASE_OPEN_DURATION, advanceAfterOpening);
-  const focusT = useTweenedValue(focusTarget, FOCUS_DURATION);
+  // power: the CRT kicking on and the camera dollying in behind it — a harder initial push
+  // (power3 ramps up steeper than power2) reads more like a switch being thrown than a glide.
+  const power = useTweenedValue(powerTarget, POWER_DURATION, advanceAfterPoweringOn, 'power3.inOut');
+  // caseOpen: a real hinged door — a touch of overshoot-and-settle instead of a clean ease,
+  // like the panel has a little give when it reaches the end of its swing.
+  const caseOpen = useTweenedValue(caseOpenTarget, CASE_OPEN_DURATION, advanceAfterOpening, 'back.out(1.4)');
+  // focusT: the camera already has momentum from the click that triggered it, decelerating
+  // into the new framing rather than easing both in and out of rest.
+  const focusT = useTweenedValue(focusTarget, FOCUS_DURATION, undefined, 'power2.out');
 
   return { facing, power, caseOpen, focusT };
 }

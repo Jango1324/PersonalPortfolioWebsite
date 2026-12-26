@@ -73,11 +73,8 @@ export default function ChoicePanels() {
         onBlur={leave('power')}
         disabled={!isIdle}
       >
-        <span className={styles.icon} aria-hidden="true">
-          ⏻
-        </span>
         <span className={styles.label}>Power on</span>
-        <span className={styles.hint}>&rarr; terminal</span>
+        <span className={styles.hint}>PWR SW · J1</span>
       </button>
 
       <button
@@ -96,11 +93,8 @@ export default function ChoicePanels() {
         onBlur={leave('open')}
         disabled={!isIdle}
       >
-        <span className={styles.icon} aria-hidden="true">
-          ⚙
-        </span>
         <span className={styles.label}>Open it up</span>
-        <span className={styles.hint}>&rarr; hardware</span>
+        <span className={styles.hint}>CHASSIS INTRU · J2</span>
       </button>
     </div>
   );

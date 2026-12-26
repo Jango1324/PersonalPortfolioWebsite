@@ -41,7 +41,7 @@ remembered via `localStorage`. Never a blank page.
 - State: zustand (single store, see §4)
 - Routing: react-router (`/` experience, `/resume` plain page, a catch-all 404)
 - Styling: CSS modules with variables (`src/app/theme.css`/`theme.ts`)
-- Fonts: VT323 (terminal) + Space Grotesk (UI) + IBM Plex Mono, self-hosted via @fontsource. See §3.5.
+- Fonts: VT323 (terminal) + IBM Plex Sans (UI) + IBM Plex Mono (headline), self-hosted via @fontsource. See §3.5.
 - Testing: vitest (unit) + Playwright (`e2e/smoke.spec.ts`, `e2e/flows.spec.ts`)
 - Analytics: `@vercel/analytics`, respecting Do Not Track and skipped on local hosts (`src/app/App.tsx`)
 - Deploy: Vercel, from GitHub `Jango1324/PersonalPortfolioWebsite`.
@@ -132,10 +132,11 @@ Interaction (mode `open`/`focus`): nothing is labelled by default; hover → par
   buttons.
 - **VT323** stays inside the terminal only (boot screen, loading screen, 3D labels, the 404
   page). Large base size (~22px), because VT323 runs small.
-- **Space Grotesk** for overlay UI buttons — off-white text, a 1px `#EDE6D6` border at 40%
+- **IBM Plex Sans** for overlay UI buttons — off-white text, a 1px `#EDE6D6` border at 40%
   opacity, no fill; phosphor green `--accent` appears only on hover/focus and for cursors, never
-  as the resting state — plus the project panel and the `/resume` page.
-- Self-host all three (IBM Plex Mono, VT323, Space Grotesk) with @fontsource and preload VT323.
+  as the resting state — plus the project panel and the `/resume` page. Shares a type family with
+  IBM Plex Mono (the headline/mono face above) rather than pulling in an unrelated third family.
+- Self-host all three (IBM Plex Mono, VT323, IBM Plex Sans) with @fontsource and preload VT323.
 
 **CRT effect: medium, rendered on the actual 3D screen (§3 "Power on path").** The terminal is not
 a full-viewport DOM overlay — it's a canvas texture mapped onto the curved CRT mesh, shaded in

@@ -8,7 +8,8 @@
   background: var(--surface);
   border-left: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
   transform: translateX(100%);
-  transition: transform 0.35s ease;
+  /* A drawer decelerating to a stop, not a generic ease. */
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
   font-family: var(--font-ui);
   color: var(--text);
 }

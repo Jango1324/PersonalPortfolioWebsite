@@ -35,7 +35,7 @@
 
 .sectionHeading {
   font-family: var(--font-headline);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -61,12 +61,15 @@
   list-style: none;
 }
 
+/* A small squared-off tag, not a rounded pill — reads closer to a PCB silkscreen/part label than
+   a generic SaaS tag chip, and gives this panel a distinct corner radius from the carousel's
+   circular dots/play button and the desktop's own chrome, rather than one radius everywhere. */
 .chip {
   font-size: 0.75rem;
   font-family: var(--font-terminal);
   color: var(--text);
   border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
-  border-radius: 999px;
+  border-radius: 0.15rem;
   padding: 0.18rem 0.6rem;
 }
 

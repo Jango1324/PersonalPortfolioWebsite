@@ -17,7 +17,8 @@
     "render-parts": "node scripts/render-parts.mjs",
     "og-image": "node scripts/generate-og-image.mjs",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "audit-tells": "node scripts/capture-pages-for-audit.mjs"
   },
   "repository": {
     "type": "git",
@@ -32,7 +33,7 @@
   "homepage": "https://github.com/Jango1324/PersonalPortfolioWebsite#readme",
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
-    "@fontsource/space-grotesk": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/vt323": "^5.3.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

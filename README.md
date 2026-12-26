@@ -132,10 +132,12 @@ CAD project — stills converted to webp (`scripts/process-project-media.mjs`, �
 originals kept out of the build under `assets-src/projects/<slug>/`), demo videos as a
 click-to-play facade (`MediaCarousel.tsx`'s `video-embed` media type: a local webp thumbnail +
 play button, swapping to a `youtube-nocookie.com`/Google Drive `/preview` iframe only once
-clicked, with an "open in new tab" fallback) rather than re-hosted video files. Mentoria Hub,
-the Banking Recommender, and UAE National Robotics Team have no `media` field at all — rather
-than show a placeholder, the panel's media area doesn't render for them (`MediaCarousel`
-returns `null` on empty/missing media).
+clicked, with an "open in new tab" fallback) rather than re-hosted video files. The Graphics card
+micro-demo (`GraphicsDemo.tsx`) draws its animated bounding box/traffic-signal overlay over the
+pedestrian-detection project's own saved YouTube thumbnail now too, rather than a placeholder.
+Mentoria Hub, the Banking Recommender, and UAE National Robotics Team have no `media` field at
+all — rather than show a placeholder, the panel's media area doesn't render for them
+(`MediaCarousel` returns `null` on empty/missing media).
 
 Still outstanding:
 
@@ -148,12 +150,8 @@ Still outstanding:
 - [ ] `public/projects/bell-407-cad/engine.glb` — optional: a real engine model for the CPU
       cooler micro-demo's wireframe (`CoolerDemo.tsx`/`EngineViewer.tsx`); until this lands it
       falls back to a procedural placeholder turbine, which is a perfectly fine permanent state
-      if a real model never gets exported
-- [ ] `public/projects/pedestrian-detection/demo.mp4` — the Graphics card micro-demo
-      (`GraphicsDemo.tsx`) still plays a raw, autoplaying, muted-loop video file inline (not the
-      YouTube facade — that demo needs a file it can loop silently behind an overlay, not a
-      third-party iframe with its own chrome); still shows its own "media coming soon" placeholder
-      until a short local clip is added there specifically
+      if a real model never gets exported (checked for with a HEAD request before ever pointing
+      the GLTF loader at it, so a missing file is silent — zero console errors either way)
 
 Every image/video needs a credits entry in `src/data/credits.ts` only if it isn't original —
 anything Zhangir shot/recorded himself doesn't need one (CLAUDE.md §3/§8). Everything added this
